@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// Toolbar buttons, hover, swipes and drag-out for one panel.
 extension QuickAccessController {
     func wire(_ item: QuickAccessItem) {
         let thumbnail = item.panel.thumbnail
@@ -34,7 +33,6 @@ extension QuickAccessController {
         wireKeyboard(item)
     }
 
-    /// Key presses and focus changes while the panel is key (#129).
     private func wireKeyboard(_ item: QuickAccessItem) {
         item.panel.onKey = { [weak self, weak item] event in
             guard let self, let item else { return false }
@@ -66,12 +64,8 @@ extension QuickAccessController {
         }
     }
 
-    // MARK: - Keyboard (#129)
-
-    /// Panels on screen (not behind the "+N" badge), newest first.
     private var visibleItems: [QuickAccessItem] { items.filter { !$0.isOverflowed } }
 
-    /// Focus Quick Access: makes the newest panel key, showing hidden overlays first.
     func focusNewest() {
         if QuickAccessVisibility.isHidden { setHidden(false) }
         guard let newest = visibleItems.first else {
@@ -99,8 +93,6 @@ extension QuickAccessController {
         return true
     }
 
-    /// A focused panel that closed hands focus to the panel now in its place, so a keyboard user
-    /// can work down the stack. Nothing happens if the panel stayed (Cancel in the close prompt).
     private func focusAfterRemoving(_ item: QuickAccessItem, at index: Int?) {
         guard let index, !items.contains(where: { $0 === item }) else { return }
         let visible = visibleItems
@@ -121,8 +113,6 @@ extension QuickAccessController {
         }
     }
 
-    /// Close and the dismiss swipe. A capture that exists only in this panel (History couldn't
-    /// store it, #113) asks first: Save, Close Without Saving, or Cancel.
     private func close(_ item: QuickAccessItem) async {
         guard item.isOnlyCopy else {
             remove(item, markClosed: true)
@@ -138,10 +128,8 @@ extension QuickAccessController {
         }
     }
 
-    /// Panels whose capture would be lost on quit (#113).
     var onlyCopies: [QuickAccessItem] { items.filter(\.isOnlyCopy) }
 
-    /// Saves every panel that is the only copy of its capture. True when all saved.
     func saveOnlyCopies() async -> Bool {
         var allSaved = true
         for item in onlyCopies where await save(item) == nil { allSaved = false }
@@ -158,8 +146,6 @@ extension QuickAccessController {
         }
     }
 
-    /// Saves once; later calls return the existing file. A save already running is shared, and
-    /// the Save button is off until it finishes (#78).
     @discardableResult
     func save(_ item: QuickAccessItem) async -> URL? {
         if let url = item.savedURL { return url }
@@ -187,18 +173,14 @@ extension QuickAccessController {
         item.result.historyRecordID.map(QuickAccessSaveKey.record) ?? .panel(ObjectIdentifier(item))
     }
 
-    /// Saves first if needed, then selects the file in Finder.
     private func reveal(_ item: QuickAccessItem) async {
         guard let url = await save(item) else { return }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    /// Delete from the button or ⌫ asks first when the capture was never saved; ⌘⌫ doesn't (#147).
-    /// Cancel gives keyboard focus back to the panel.
     private func requestDelete(_ item: QuickAccessItem, confirmed: Bool, refocus: Int?) {
         let step = QuickAccessDeletion.step(isSaved: item.savedURL != nil, confirmed: confirmed)
         if step == .confirm {
-            // Keep the panel from auto-closing behind the alert.
             item.timer.pause(at: Date())
             let delete = askDelete()
             if !item.isHovered, !QuickAccessVisibility.isHidden { item.timer.resume(at: Date()) }
@@ -210,16 +192,12 @@ extension QuickAccessController {
         Task { await delete(item); focusAfterRemoving(item, at: refocus) }
     }
 
-    /// Removes the record from history and moves a file saved from this panel to the Trash.
-    /// Either failing shows why in a HUD (#105); the panel is already gone by then.
     private func delete(_ item: QuickAccessItem) async {
         remove(item, markClosed: false)
-        // Copy-as-file copies of this capture go too (#114).
         if let id = item.result.historyRecordID { temp.release(records: [id]) }
         let deleteRecord: (() async throws -> Void)? = item.result.historyRecordID.flatMap { id in
             history.map { history in { _ = try await history.delete(id: id) } }
         }
-        // A save still running lands after the panel is gone; wait for it so its file is trashed too.
         let pending = await saveGate.pending(saveKey(item))
         let message = await QuickAccessDeletion.run(deleteRecord: deleteRecord, fileURL: item.savedURL ?? pending) {
             try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
@@ -230,8 +208,6 @@ extension QuickAccessController {
         }
     }
 
-    /// Uses the installed feature when there is one (and closes the panel); otherwise posts
-    /// the request for that feature to observe and keeps the panel open.
     private func handOff(_ item: QuickAccessItem, to sink: CaptureSink?, action: AfterCaptureAction,
                          notification: Notification.Name) {
         if let sink {
@@ -254,8 +230,6 @@ extension QuickAccessController {
     }
 }
 
-/// The ask-before-deleting alert for a capture never saved to a file (#147), worded like History's.
-/// Delete answers to ⌘⌫, Cancel to Esc; Return does nothing, so a habitual Return can't delete.
 @MainActor
 enum QuickAccessDeletePrompt {
     static func ask() -> Bool {
@@ -274,7 +248,6 @@ enum QuickAccessDeletePrompt {
     }
 }
 
-/// The ask-before-closing alert for a capture History couldn't store (#113).
 @MainActor
 enum QuickAccessClosePrompt {
     enum Choice { case save, discard, cancel }

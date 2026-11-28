@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// Limits shared by file decoding and rendering, before any floating-point to integer conversion.
 enum DocumentLimits {
     static let maximumDimension = 65_536.0
     static let maximumPixels = 100_000_000.0
@@ -36,7 +35,6 @@ enum DocumentLimits {
 }
 
 extension Document {
-    /// Also used for mutable, in-memory documents at the rendering boundary.
     func validateGeometry() throws {
         guard DocumentLimits.size(canvasSize) else { throw ProjectFileError.invalidGeometry("canvas size") }
         guard DocumentLimits.size(baseImage.pixelSize), DocumentLimits.scale(baseImage.scale) else {

@@ -7,10 +7,8 @@ struct PinMathTests {
     let image = CGSize(width: 400, height: 200)
 
     @Test func edgeDragKeepsAspect() {
-        // Dragging the right edge: width leads.
         let wider = PinMath.aspectResize(current: image, proposed: CGSize(width: 600, height: 200), pointSize: image)
         #expect(wider == CGSize(width: 600, height: 300))
-        // Dragging the bottom edge: height leads.
         let taller = PinMath.aspectResize(current: image, proposed: CGSize(width: 400, height: 100), pointSize: image)
         #expect(taller == CGSize(width: 200, height: 100))
     }
@@ -25,7 +23,6 @@ struct PinMathTests {
         #expect(PinMath.zoomed(1, steps: 1, pointSize: image) == 1.25)
         #expect(PinMath.zoomed(1.25, steps: -1, pointSize: image) == 1)
         #expect(PinMath.zoomed(7, steps: 3, pointSize: image) == PinMath.scaleRange.upperBound)
-        // 200 pt short side: 40 pt minimum edge means 0.2x is the floor.
         #expect(PinMath.zoomed(0.25, steps: -5, pointSize: image) == 0.2)
     }
 
@@ -46,7 +43,6 @@ struct PinMathTests {
         #expect(PinMath.opacity(1, steps: 1) == 1)
         #expect(PinMath.opacity(0.1, steps: -1) == 0.1)
         #expect(PinMath.opacity(0.2, steps: -5) == 0.1)
-        // Off-grid values (e.g. from a fade) snap to tenths.
         #expect(PinMath.opacity(0.53, steps: 1) == 0.6)
         var value = 1.0
         for _ in 0..<12 { value = PinMath.opacity(value, steps: -1) }

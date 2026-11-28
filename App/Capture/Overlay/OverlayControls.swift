@@ -1,6 +1,5 @@
 import AppKit
 
-/// Buttons under an All-In-One selection.
 final class AllInOneToolbar: NSVisualEffectView {
     private let onChoose: (AllInOneChoice) -> Void
 
@@ -45,7 +44,6 @@ final class AllInOneToolbar: NSVisualEffectView {
     }
 }
 
-/// ⌘K field for a typed W×H selection size.
 final class FixedSizeField: NSVisualEffectView, NSTextFieldDelegate {
     let textField = NSTextField()
     private let onCommit: (CGSize) -> Void

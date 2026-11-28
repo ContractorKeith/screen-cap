@@ -2,14 +2,10 @@ import CoreGraphics
 import Foundation
 import ScreenCapKit
 
-/// The 20 built-in Background tool images, generated procedurally at runtime (no asset files)
-/// and cached by name. Names are stored in documents as `BackgroundFill.bundled(name:)`, so
-/// never rename one.
 @MainActor
 enum BundledBackgrounds {
     static let size = CGSize(width: 1600, height: 1000)
 
-    /// How one background is drawn.
     enum Recipe {
         case linear([UInt32], angle: Double)
         case blobs(base: UInt32, [UInt32])
@@ -46,7 +42,6 @@ enum BundledBackgrounds {
 
     private static var cache: [String: CGImage] = [:]
 
-    /// The background image for `name`, drawn on first use. Nil for unknown names.
     static func image(named name: String) -> CGImage? {
         if let cached = cache[name] { return cached }
         guard let recipe = recipes.first(where: { $0.name == name })?.recipe,
@@ -55,7 +50,6 @@ enum BundledBackgrounds {
         return image
     }
 
-    /// Small version for the Background panel's swatches.
     static func thumbnail(named name: String) -> CGImage? {
         guard let recipe = recipes.first(where: { $0.name == name })?.recipe else { return nil }
         return draw(recipe, size: CGSize(width: 96, height: 60), scale: 0.06)
@@ -80,8 +74,6 @@ enum BundledBackgrounds {
         return context.makeImage()
     }
 
-    // MARK: - Painters
-
     static func color(_ hex: UInt32, alpha: Double = 1) -> CGColor {
         CGColor(srgbRed: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
                 blue: Double(hex & 0xFF) / 255, alpha: alpha)
@@ -100,7 +92,6 @@ enum BundledBackgrounds {
                                    options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
     }
 
-    /// Soft radial color fields over a base, like a blurred mesh gradient.
     private static func blobs(base: UInt32, _ colors: [UInt32], rect: CGRect, context: CGContext) {
         context.setFillColor(color(base))
         context.fill(rect)
@@ -150,7 +141,6 @@ enum BundledBackgrounds {
         }
     }
 
-    /// Stacked sine bands blending from `first` to `second`.
     private static func waves(_ first: UInt32, _ second: UInt32, bands: Int, rect: CGRect, context: CGContext) {
         context.setFillColor(color(first))
         context.fill(rect)

@@ -20,8 +20,6 @@ struct CaptureLogicTests {
         #expect(window.windowApp == "Terminal")
     }
 
-    /// #119: a bad `--region` with `--quit` is a usage error (exit 3), never the interactive overlay.
-    /// Asserts on `start`, the decision `runLaunchCapture` switches on (#135).
     @Test(arguments: ["nan,0,100,100", "0,0,inf,100", "1e3,0,100,100", "0x10,0,100,100", "1,2,3",
                       "0,0,0,100", "0,0,100,-5"])
     func badRegionWithQuitFailsFast(region: String) throws {
@@ -41,7 +39,6 @@ struct CaptureLogicTests {
         #expect(LaunchArguments.parse(["ScreenCap"]).start == .none)
         #expect(LaunchArguments.parse(["ScreenCap", "--capture", "scrolling", "--region", "0,0,100,100", "--quit"])
             .start == .capture(.scrolling))
-        // Without --quit a bad region only warns, and the capture runs interactively.
         #expect(LaunchArguments.parse(["ScreenCap", "--capture", "scrolling", "--region", "nan"])
             .start == .capture(.scrolling))
         #expect(LaunchArguments.parse(["ScreenCap", "--capture", "bogus", "--quit"]).start
@@ -85,7 +82,6 @@ struct CaptureLogicTests {
         #expect(CaptureKind.selfTimer.shortcut == .selfTimer)
         #expect(CaptureKind.fullscreen.filenameKind == .fullscreen)
         #expect(CaptureKind.previousArea.filenameKind == .area)
-        // History kinds are built from these raw values.
         for kind in FilenameTemplate.Kind.allCases {
             #expect(["area", "window", "fullscreen", "scrolling"].contains(kind.rawValue))
         }
@@ -117,7 +113,6 @@ struct CaptureLogicTests {
         #expect(standard.cgImage.height == 50)
         #expect(standard.scale == 1)
         #expect(standard.pointRect == retina.pointRect)
-        // Never upsamples, and 2x stays untouched.
         #expect(try OutputScaler.scaled(retina, to: .retina).cgImage.width == 200)
         let oneX = CapturedImage(cgImage: image, scale: 1, pointRect: .zero, displayID: nil)
         #expect(try OutputScaler.scaled(oneX, to: .retina).cgImage.width == 200)
@@ -130,7 +125,6 @@ struct CaptureLogicTests {
         let sample = try #require(Magnifier.sample(still, at: CGPoint(x: 10, y: 10)))
         #expect(sample.hex == "#FF0000")
         #expect(sample.image.width == Magnifier.radius * 2 + 1)
-        // At a corner, the sample is still full-size (padded with black).
         #expect(Magnifier.sample(still, at: CGPoint(x: 0.2, y: 19.8))?.image.width == Magnifier.radius * 2 + 1)
     }
 

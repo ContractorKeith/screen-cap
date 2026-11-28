@@ -1,7 +1,5 @@
 import AppKit
 
-/// A small rounded panel near the top of the screen that fades out on its own.
-/// Optional button (used for "Open" on scanned links).
 @MainActor
 final class HUDPanel {
     private static var current: HUDPanel?
@@ -9,7 +7,6 @@ final class HUDPanel {
     private var buttonAction: (() -> Void)?
     private var dismissTask: Task<Void, Never>?
 
-    /// Shows `message`; a new HUD replaces the visible one.
     static func show(_ message: String, buttonTitle: String? = nil, duration: Duration = .seconds(2),
                      action: (() -> Void)? = nil) {
         current?.close()

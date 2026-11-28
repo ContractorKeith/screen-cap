@@ -3,10 +3,8 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// #117: VoiceOver must read human names, never SF Symbol names.
 @Suite("Accessibility labels")
 struct AccessibilityLabelTests {
-    /// SF Symbol names are lowercase, dotted identifiers like `arrow.up.right` or `pencil.tip`.
     private static func looksLikeSymbol(_ label: String) -> Bool {
         label.contains(".") || label.first?.isLowercase == true
     }
@@ -52,14 +50,12 @@ struct AccessibilityLabelTests {
         #expect(A11y.spokenShortcut("⌘⌥A") == "Command Option A")
     }
 
-    /// #132: the Resize sheet fields and the retention popup had no AX label.
     @Test func resizeAndRetentionLabels() {
         #expect(A11y.resizeWidth == "Width in pixels")
         #expect(A11y.resizeHeight == "Height in pixels")
         #expect(A11y.historyRetention == "Keep captures for")
     }
 
-    /// #147: the Quick Access unsaved-delete alert.
     @Test func quickAccessDeleteConfirmationLabel() {
         #expect(A11y.quickAccessDeleteConfirmation == "Confirm delete of unsaved capture")
     }

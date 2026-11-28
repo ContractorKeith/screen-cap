@@ -1,11 +1,9 @@
 import AppKit
 
-/// Countdown state for the self-timer. Pure, so it is unit-tested.
 struct CountdownState: Equatable {
     let total: Int
     private(set) var remaining: Int
 
-    /// At least one second.
     init(seconds: Int) {
         total = max(1, seconds)
         remaining = total
@@ -13,7 +11,6 @@ struct CountdownState: Equatable {
 
     var isFinished: Bool { remaining == 0 }
 
-    /// 0 at the start, 1 when finished.
     var progress: Double { Double(total - remaining) / Double(total) }
 
     mutating func tick() {
@@ -21,14 +18,11 @@ struct CountdownState: Equatable {
     }
 }
 
-/// Shows an on-screen countdown badge. Clicking the badge cancels.
 @MainActor
 final class SelfTimer {
     private var panel: NSPanel?
     private var cancelled = false
 
-    /// Counts down centered on `rect` (global points) or the screen under the cursor.
-    /// Returns false if the user cancelled.
     func countdown(seconds: Int, around rect: CGRect?) async -> Bool {
         var state = CountdownState(seconds: seconds)
         cancelled = false
@@ -63,7 +57,6 @@ final class SelfTimer {
     }
 }
 
-/// Big rounded number. Our own windows are excluded from captures, so it never shows up in one.
 final class CountdownBadgeView: NSView {
     var value = 0 { didSet { needsDisplay = true } }
     private let onClick: () -> Void

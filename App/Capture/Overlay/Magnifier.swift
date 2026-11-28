@@ -1,21 +1,17 @@
 import AppKit
 import ScreenCapKit
 
-/// The loupe next to the cursor: 8x pixel grid, coordinates, selection size, hex color.
 @MainActor
 enum Magnifier {
     static let zoom: CGFloat = 8
-    /// Pixels shown on each side of the center pixel.
     static let radius = 7
     static var side: CGFloat { CGFloat(radius * 2 + 1) * zoom }
 
-    /// Pixels around the cursor plus the center pixel's color.
     struct Sample {
         let image: CGImage
         let hex: String
     }
 
-    /// Draws into the current context of the display's view; `bounds` is that view's bounds.
     static func draw(in bounds: CGRect, global: CGPoint, still: CapturedImage?, display: DisplayInfo,
                      selection: CGSize?) {
         let point = CGPoint(x: global.x - display.frame.minX, y: global.y - display.frame.minY)
@@ -56,7 +52,6 @@ enum Magnifier {
         return lines
     }
 
-    /// Below-right of the cursor, flipped to stay on screen.
     private static func frame(near point: CGPoint, in bounds: CGRect, readoutHeight: CGFloat) -> CGRect {
         let offset: CGFloat = 24
         var x = point.x + offset
@@ -83,7 +78,6 @@ enum Magnifier {
         context.stroke(center)
     }
 
-    /// Copies the (2r+1)² pixels around a global point into an sRGB bitmap and reads the center.
     static func sample(_ still: CapturedImage, at global: CGPoint) -> Sample? {
         let info = DisplayInfo(id: still.displayID ?? 0, frame: still.pointRect, backingScale: still.scale)
         let pixel = info.pixelPoint(forGlobalPoint: global)
@@ -100,7 +94,6 @@ enum Magnifier {
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.setFillColor(CGColor(gray: 0, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: count, height: count))
-        // Bitmap y runs up from the bottom; image rows run down from the top.
         let drawX = clipped.minX - wanted.minX
         let drawY = wanted.maxY - clipped.maxY
         context.draw(crop, in: CGRect(x: drawX, y: drawY, width: clipped.width, height: clipped.height))

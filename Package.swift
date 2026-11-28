@@ -1,5 +1,4 @@
 // swift-tools-version: 6.0
-// SwiftPM is the primary build. project.yml (XcodeGen) is a secondary path for Xcode users.
 import PackageDescription
 
 let package = Package(
@@ -10,9 +9,7 @@ let package = Package(
         .library(name: "ScreenCapKit", targets: ["ScreenCapKit"])
     ],
     dependencies: [
-        // Global shortcuts plus a SwiftUI recorder; handles Carbon hot keys and conflict checks.
         .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "1.10.0"),
-        // Signed auto-updates from the GitHub Releases appcast (PLAN §2).
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0")
     ],
     targets: [
@@ -41,7 +38,6 @@ let package = Package(
             dependencies: ["ScreenCapKit"],
             path: "Packages/ScreenCapKit/Tests/ScreenCapKitTests"
         ),
-        // Pure app-side logic (menu model, shortcut defaults, countdown, selection math).
         .testTarget(
             name: "ScreenCapTests",
             dependencies: ["ScreenCap", "ScreenCapKit"],

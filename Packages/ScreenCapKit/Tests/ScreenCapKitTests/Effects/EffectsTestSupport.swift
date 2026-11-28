@@ -1,4 +1,3 @@
-// Fixture builders and pixel readers for Effects tests.
 import CoreGraphics
 import CoreText
 import Foundation
@@ -6,7 +5,6 @@ import Foundation
 import Vision
 
 enum EffectsFixtures {
-    /// A bitmap of the given size filled with `color`; `draw` runs in CG (bottom-left) space.
     static func image(
         width: Int, height: Int, fill color: RGBAColor?, draw: (CGContext) -> Void = { _ in }
     ) throws -> CGImage {
@@ -19,7 +17,6 @@ enum EffectsFixtures {
         return try bitmap.makeImage()
     }
 
-    /// Black text on white, drawn with CoreText.
     static func textImage(
         _ text: String, width: Int = 760, height: Int = 100, fontSize: CGFloat = 40
     ) throws -> CGImage {
@@ -35,7 +32,6 @@ enum EffectsFixtures {
         }
     }
 
-    /// Premultiplied RGBA bytes of pixel `(x, y)` in top-left coordinates.
     static func pixel(_ image: CGImage, x: Int, y: Int) throws -> [Int] {
         let bitmap = try EffectsBitmap(image: image)
         let index = bitmap.offset(x: x, y: y)
@@ -47,7 +43,6 @@ enum EffectsFixtures {
         return Array(UnsafeBufferPointer(start: bitmap.pixels, count: bitmap.bytesPerRow * bitmap.height))
     }
 
-    /// Every candidate string Vision recognizes (top 3 per observation).
     static func recognizedText(in image: CGImage) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate

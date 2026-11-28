@@ -2,15 +2,10 @@ import AppKit
 import Foundation
 import ScreenCapKit
 
-/// What the router drives. The app implements it with the coordinator and window controllers;
-/// tests record the calls.
 @MainActor
 protocol AutomationHandling: AnyObject {
-    /// `rect` is in global AppKit points; nil means the normal interactive flow.
     func capture(_ kind: CaptureKind, rect: CGRect?, action: AfterCaptureAction?)
-    /// OCR of a region (global AppKit points); queues behind a running capture like `capture`.
     func captureText(rect: CGRect, lineBreaks: Bool)
-    /// Scrolling capture of a region with the URL flags; queues behind a running capture.
     func scrollingCapture(rect: CGRect, start: Bool, autoscroll: Bool)
     func post(_ name: Notification.Name, userInfo: [String: Any])
     func openFromClipboard()
@@ -19,7 +14,6 @@ protocol AutomationHandling: AnyObject {
     func showError(_ message: String)
 }
 
-/// Parses `screencap://` URLs and dispatches each command (PLAN §6, docs/url-scheme.md).
 @MainActor
 final class URLSchemeRouter {
     private let handler: AutomationHandling
@@ -36,18 +30,15 @@ final class URLSchemeRouter {
         self.displayFrames = displayFrames
     }
 
-    /// What an incoming URL is: a file Finder or `open -a` hands us, or a `screencap://` command.
     enum Incoming: Equatable {
         case document(URL)
         case automation(URL)
     }
 
-    /// File URLs (a `.screencap` project or an image) go to the editor, never the parser (#91).
     static func classify(_ url: URL) -> Incoming {
         url.isFileURL ? .document(url) : .automation(url)
     }
 
-    /// Opens a file in the editor, or parses and runs a `screencap://` URL; parse errors go to `showError`.
     func open(_ url: URL) {
         if case let .document(file) = Self.classify(url) {
             handler.post(.openAnnotateRequested, userInfo: [AutomationKey.url: file])
@@ -103,8 +94,6 @@ final class URLSchemeRouter {
         }
     }
 
-    // MARK: - Helpers
-
     private func capture(_ kind: CaptureKind, region: Region?, action: AfterCaptureAction?) {
         guard let region else {
             handler.capture(kind, rect: nil, action: action)
@@ -114,8 +103,6 @@ final class URLSchemeRouter {
         handler.capture(kind, rect: rect, action: action)
     }
 
-    /// No region: the normal scrolling flow (select, then the scrolling feature takes over).
-    /// With a region: hand it to the scrolling feature with the flags, through the capture queue.
     private func scrolling(region: Region?, start: Bool, autoscroll: Bool) {
         guard let region else {
             handler.capture(.scrolling, rect: nil, action: nil)
@@ -150,7 +137,6 @@ final class URLSchemeRouter {
         return nil
     }
 
-    /// HUD text for a region that doesn't lie fully inside its display.
     static func outsideDisplayMessage(_ region: Region, frame: CGRect) -> String {
         func num(_ value: Double) -> String { value.formatted(.number.grouping(.never)) }
         return "The region \(num(region.x)),\(num(region.y)) \(num(region.width))×\(num(region.height)) "

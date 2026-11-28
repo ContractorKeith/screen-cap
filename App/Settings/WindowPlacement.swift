@@ -1,9 +1,6 @@
 import AppKit
 
-/// Keeps app windows (Settings, Welcome) fully on screen (#115). The math is pure; `place`
-/// applies it to a window whose SwiftUI content has been sized first.
 enum WindowPlacement {
-    /// `size` centered in `visible`, shrunk to fit it.
     static func centered(_ size: CGSize, in visible: CGRect) -> CGRect {
         let width = min(size.width, visible.width)
         let height = min(size.height, visible.height)
@@ -11,8 +8,6 @@ enum WindowPlacement {
                       width: width, height: height)
     }
 
-    /// `frame` moved (and shrunk to no less than `minSize`) to lie inside `visible`. A window
-    /// that can't shrink enough keeps its title bar on screen (top-left aligned).
     static func clamped(_ frame: CGRect, to visible: CGRect, minSize: CGSize = .zero) -> CGRect {
         let width = max(min(frame.width, visible.width), minSize.width)
         let height = max(min(frame.height, visible.height), minSize.height)
@@ -21,8 +16,6 @@ enum WindowPlacement {
         return CGRect(x: x, y: y, width: width, height: height)
     }
 
-    /// First show: size the window to its content, restore the saved position (else center it),
-    /// clamp to the screen, then remember the position under `autosaveName`.
     @MainActor
     static func placeNew(_ window: NSWindow, autosaveName: String, contentSize: CGSize? = nil) {
         if let contentSize {
@@ -40,8 +33,6 @@ enum WindowPlacement {
         window.setFrameAutosaveName(autosaveName)
     }
 
-    /// Every show: pull the window back inside its screen's visible frame (displays and the
-    /// Dock change while the app runs).
     @MainActor
     static func clampOnScreen(_ window: NSWindow) {
         guard let visible = screen(for: window)?.visibleFrame else { return }

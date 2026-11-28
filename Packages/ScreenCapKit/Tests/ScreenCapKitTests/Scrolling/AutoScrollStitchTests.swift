@@ -4,16 +4,11 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-/// Auto-scroll over repeating Terminal output (#112): the stitched rows must be exactly the page's
-/// rows, in order, with no seam. Frames carry ±1 dither fixed to the screen, like live captures, so
-/// moved content never matches byte for byte; the comparison here ignores that low bit.
 @Suite("Auto-scroll on repetitive content")
 struct AutoScrollStitchTests {
     typealias Line = ScrollFixtures.Line
 
-    /// Keeps alpha and the top 6 bits of each channel: the dither only flips the lowest two.
     static func rowHash(_ line: Line) -> Int {
-        // Masks into a buffer and hashes its bytes in one call: per-pixel `combine` is slow in debug (#140).
         var masked = line
         masked.withUnsafeMutableBufferPointer { pixels in
             for index in pixels.indices { pixels[index] &= 0xfffc_fcfc }
@@ -32,11 +27,6 @@ struct AutoScrollStitchTests {
         let measuredScale: Double?
     }
 
-    /// Scrolls `page` (lines) through a `viewport`-line region: each frame the scroller posts
-    /// `posted` pixels and the page moves `moved` (or `jumps[frame]` into that frame, or the next of
-    /// `pattern` when given: live Terminal moves unevenly), clamped at the end. Posted distance
-    /// carries over frames the stitcher doesn't place, as in `ScrollingFrameLoop`. `noise` is the
-    /// dither mask XORed into every frame.
     static func autoScroll(_ page: [Line], viewport: Int, posted: Int, moved: Int, jumps: [Int: Int] = [:],
                            pattern: [Int] = [], noise: UInt32 = 0x0001_0101, knob: Bool = false,
                            usesVision: Bool = true) async throws -> Run {
@@ -68,10 +58,6 @@ struct AutoScrollStitchTests {
         return Run(outcomes: outcomes, lines: lines, seams: seams, measuredScale: await stitcher.measuredScale)
     }
 
-    /// The region at `top` with screen-fixed dither: each pixel's low bits flip by its position on
-    /// the screen (a 64×64 tile, like the live captures), not by the content under it.
-    /// `knob` draws an overlay scroll-bar knob at the right edge, fixed on screen and creeping
-    /// down as the page scrolls, like Terminal's while it scrolls (#126).
     static func frame(_ page: [Line], top: Int, viewport: Int, noise: UInt32 = 0x0001_0101,
                       knob: Bool = false) -> CGImage {
         let width = page[0].count
@@ -79,7 +65,6 @@ struct AutoScrollStitchTests {
         let knobLength = viewport / 3
         let knobTop = (viewport - knobLength) * top / max(1, page.count - viewport)
         let knobPixel = ScrollFixtures.pixel(110, 110, 110)
-        // The dither tile spread across the frame's width, masked once: 64 rows (#140, debug speed).
         let tiled = (0..<64 * width).map { dither[($0 / width) * 64 + $0 % width % 64] & noise }
         pixels.withUnsafeMutableBufferPointer { output in
             tiled.withUnsafeBufferPointer { tiled in
@@ -95,7 +80,6 @@ struct AutoScrollStitchTests {
             }
         }
         let data = pixels.withUnsafeBytes { Data($0) }
-        // Fixture sizes are always valid, so these force unwraps cannot fail.
         // swiftlint:disable force_unwrapping
         return CGImage(
             width: width, height: viewport, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
@@ -112,7 +96,6 @@ struct AutoScrollStitchTests {
         return (0..<64 * 64).map { _ in UInt32(truncatingIfNeeded: random.next()) & 0x0003_0303 }
     }()
 
-    /// Expects the stitched rows to be the page's rows, in order: nothing dropped, nothing twice.
     static func expectExact(_ run: Run, page: [Line], sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(run.seams == 0, "\(run.outcomes)", sourceLocation: sourceLocation)
         #expect(run.lines.count == page.count, "\(run.outcomes)", sourceLocation: sourceLocation)
@@ -123,15 +106,8 @@ struct AutoScrollStitchTests {
                 sourceLocation: sourceLocation)
     }
 
-    // MARK: - Property: any step on a repeating page
-
-    /// Fixed seeds chosen to cover every ratio at small and large steps (#140; seed: ratio, posted
-    /// → moved px): 2: 1×, 183; 37: 1×, 345; 8: 1.5×, 40 → 60; 13: 1.5×, 142 → 213; 27: 1.5×, 257 →
-    /// 385; 4: 2×, 66 → 132; 24: 2×, 191 → 382. Plus one fresh seed each run, printed on failure.
     static let seeds: [Int] = [2, 37, 8, 13, 27, 4, 24, Int.random(in: 40..<1_000_000)]
 
-    // #112: seeded random steps of 50–400 px, the page moving 1×, 1.5× or 2× the posted distance,
-    // over output that repeats for longer than the 600 px region: most frames see only `$ make test`.
     @Test(arguments: seeds)
     func randomStepsStitchExactly(seed: Int) async throws {
         var random = SeededGenerator(seed: UInt64(seed) &+ 1000)
@@ -146,17 +122,10 @@ struct AutoScrollStitchTests {
     }
 }
 
-/// #112 on the issue's own page (1560 px region, 300 output lines), plus the original twelve seeds
-/// on the 120-row repeating page (#140). Run with `make test-slow`.
 @Suite("Auto-scroll on repetitive content, full pages", .tags(.slow))
 struct AutoScrollStitchSlowTests {
     typealias Line = ScrollFixtures.Line
 
-    // MARK: - The issue's fixture
-
-    // #112: period-25 output, 120 pt auto-scroll step (240 px posted at 2x) that Terminal turns
-    // into 360 px, 780 pt region at 2x. Before the fix: 16 and 8 lines between markers with no
-    // seam, and blocks repeated after seams (1000 × 10252 px instead of the page's height).
     @Test func issueFixtureStitchesEveryRowOnce() async throws {
         let page = TerminalPage.issue
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: 1560, posted: 240, moved: 360)
@@ -164,7 +133,6 @@ struct AutoScrollStitchSlowTests {
         #expect(!run.outcomes.contains(.ambiguous) && !run.outcomes.contains(.unrelated), "\(run.outcomes)")
         AutoScrollStitchTests.expectExact(run, page: page)
 
-        // Each `== build n ==` marker comes out exactly once, 24 output lines after the one before.
         let stitched = run.lines.map(AutoScrollStitchTests.rowHash)
         var starts: [Int] = []
         for row in TerminalPage.markerRows {
@@ -180,9 +148,6 @@ struct AutoScrollStitchSlowTests {
         #expect(zip(starts, starts.dropFirst()).allSatisfy { $1 - $0 == 25 * 30 }, "\(starts)")
     }
 
-    // A page that once jumps further than the measured step, over rows that all repeat, can't be
-    // placed. It's kept after a seam, but only from where the image ends: rows may be missing at
-    // the seam, but none repeat. Before, the whole frame followed the seam and repeated ~19 lines.
     @Test(arguments: [(15, false), (12, true)])
     func jumpIsNeverRepeated(frame: Int, overlapHasMarker: Bool) async throws {
         let page = TerminalPage.issue
@@ -192,7 +157,6 @@ struct AutoScrollStitchSlowTests {
         let seamRed = ScrollFixtures.pixel(230, 40, 40)
         let parts = run.lines.split { $0[0] == seamRed }.map { $0.map(AutoScrollStitchTests.rowHash) }
         if overlapHasMarker {
-            // A marker in the overlap lines the jump up exactly: no seam.
             #expect(run.seams == 0)
             #expect(parts.flatMap { $0 } == source)
             return
@@ -220,7 +184,6 @@ struct AutoScrollStitchSlowTests {
     }
 }
 
-/// Terminal pages rendered as lines: light Menlo on #1e1e1e, 30 px rows, at 2x.
 enum TerminalPage {
     static let rowHeight = 30
     static let header = ["Last login: Sat Oct 31 14:58:02 on ttys004", "", "~  v3.11.8",
@@ -228,13 +191,10 @@ enum TerminalPage {
                              + "else echo \"\\$ make test\"; fi; done"]
         + Array(repeating: "", count: 20)
 
-    /// The issue's page: the command, blank lines, 300 lines of output, the prompt.
     static let issue: [Line] = render(header + output(1...300) + ["", "~  v3.11.8", "> "], width: 1000)
 
-    /// Text rows of `issue` holding a `== build n ==` marker.
     static let markerRows: [Int] = (1...300).filter { $0 % 25 == 0 }.map { header.count + $0 - 1 }
 
-    /// `unique` unique lines, `output` lines of period-25 output, `unique` unique lines; 400 px wide.
     static func repeating(unique: Int, output count: Int) -> [Line] {
         render(
             (0..<unique).map { "Session \($0): \($0 * 7919 % 1000) ok" } + output(1...count)
@@ -243,12 +203,8 @@ enum TerminalPage {
         )
     }
 
-    /// 20 + 50 + 20 lines (#140): each run of `$ make test` (24 lines, 720 px) still outlasts the
-    /// 600 px region, so frames between markers see nothing else. Keep the 20 unique lines: with 10,
-    /// steps near 385 px end in a seam (see the PR for #140).
     static let repeating: [Line] = repeating(unique: 20, output: 50)
 
-    /// The original 20 + 80 + 20 lines, for the slow tier.
     static let repeatingFull: [Line] = repeating(unique: 20, output: 80)
 
     typealias Line = ScrollFixtures.Line
@@ -259,7 +215,6 @@ enum TerminalPage {
 
     static func render(_ lines: [String], width: Int) -> [Line] {
         let height = lines.count * rowHeight
-        // Fixture sizes are always valid, so these force unwraps cannot fail.
         // swiftlint:disable force_unwrapping
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

@@ -4,11 +4,8 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// Fixed-size input stays total (#85); the magnifier keeps a pixel source when the screen isn't frozen (#90).
 @Suite("Overlay input and magnifier source")
 struct OverlayInputTests {
-    // MARK: - #85 fixed size
-
     @Test(arguments: ["inf x 600", "600 x inf", "-inf x 600", "nan x 600", "600 x nan", "1e309 x 600",
                       "600 x 1e309", "-5 x 600", "600 x -1", "0 x 600", "0.4 x 600", "32769 x 600",
                       "600 x 40000", "1e18 x 1e18", "infinity x infinity", "", "800", "1 x 2 x 3"])
@@ -43,8 +40,6 @@ struct OverlayInputTests {
         #expect(SelectionMath.sizeLabel(CGSize(width: 800.4, height: 600.6)) == "800 × 601")
     }
 
-    /// Fuzz: random strings never trap anywhere on the parse → rect → label path, and anything
-    /// accepted is finite and within the cap.
     @Test func randomInputNeverTraps() {
         var rng = SplitMix64(seed: 85)
         let pieces = ["inf", "nan", "1e309", "-", "1e", "x", "X", "×", "*", ",", " ", ".", "0", "9", "32768",
@@ -61,8 +56,6 @@ struct OverlayInputTests {
             _ = SelectionMath.sizeLabel(rect.size)
         }
     }
-
-    // MARK: - #90 magnifier source
 
     @Test func magnifierSourceFollowsFreezeScreen() {
         let frozen = OverlaySources(kind: .area, freezeScreen: true, showMagnifier: true)
@@ -131,7 +124,6 @@ struct OverlayInputTests {
         #expect(off.magnifierImage(for: main) == nil)
     }
 
-    /// A small live sample reads the pixel under the pointer, like a full still does.
     @MainActor @Test func liveSampleGivesPixelsAndHex() throws {
         let rect = CGRect(x: 488, y: 288, width: 24, height: 24)
         let sample = try Self.image(red: 0x12, green: 0xAB, pointRect: rect, scale: 2, displayID: 1)
@@ -139,8 +131,6 @@ struct OverlayInputTests {
         #expect(pixels.hex == "#12AB00")
         #expect(pixels.image.width == Magnifier.radius * 2 + 1)
     }
-
-    // MARK: - Helpers
 
     static func image(red: UInt8, green: UInt8 = 0, pointRect: CGRect, scale: CGFloat,
                       displayID: CGDirectDisplayID) throws -> CapturedImage {
@@ -156,7 +146,6 @@ struct OverlayInputTests {
     }
 }
 
-/// Deterministic generator for the fuzz loop.
 struct SplitMix64 {
     private var state: UInt64
     init(seed: UInt64) { state = seed }

@@ -1,10 +1,7 @@
 import AppKit
 import ScreenCapKit
 
-/// "Window with background" (PLAN §3.1, #89): a window capture composited onto the Wallpaper
-/// settings. The result stays full resolution; the output scale applies later, at save/copy.
 enum WindowBackground {
-    /// Composites off the main actor; on failure logs and returns the plain window image.
     @MainActor
     static func apply(_ options: WallpaperOptions, to image: CapturedImage, around frame: CGRect) async
         -> CapturedImage {
@@ -19,9 +16,6 @@ enum WindowBackground {
         }
     }
 
-    /// `image` on the options' fill with `padding` points on every side. `wallpaper` is the
-    /// desktop picture or custom image; without one those styles fall back to the gradient.
-    /// The window keeps its own corners and system shadow, so none are added here.
     static func composite(_ image: CapturedImage, options: WallpaperOptions, wallpaper: CGImage?) throws
         -> CapturedImage {
         var background = options.background(hasImage: wallpaper != nil)
@@ -35,7 +29,6 @@ enum WindowBackground {
                              pointRect: image.pointRect.insetBy(dx: -pad, dy: -pad), displayID: image.displayID)
     }
 
-    /// Custom image, or the desktop picture of the screen holding most of the window.
     @MainActor
     static func wallpaperURL(_ options: WallpaperOptions, near frame: CGRect) -> URL? {
         switch options.style {

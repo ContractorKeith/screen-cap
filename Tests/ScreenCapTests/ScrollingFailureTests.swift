@@ -4,7 +4,6 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// Hands out scripted frames, then throws (#76). Frames are 300 px tall bands of a 1200 px page.
 private actor FakeFrameSource: ScrollingFrameSource {
     struct Lost: LocalizedError {
         var errorDescription: String? { "The display was disconnected." }
@@ -15,7 +14,6 @@ private actor FakeFrameSource: ScrollingFrameSource {
 
     init(tops: [Int]) {
         self.tops = tops
-        // Random opaque rows so every frame aligns exactly; one row of pixels per page line.
         var random = SystemRandomNumberGenerator()
         let width = 120
         let height = 1200
@@ -23,7 +21,7 @@ private actor FakeFrameSource: ScrollingFrameSource {
             UInt32.random(in: 0...UInt32.max, using: &random) | 0xff00_0000
         }
         let data = pixels.withUnsafeBytes { Data($0) }
-        // Fixture sizes are always valid. swiftlint:disable force_unwrapping
+        // swiftlint:disable force_unwrapping
         page = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
@@ -65,7 +63,7 @@ struct ScrollingFailureTests {
         let frames = collector([0, 100, 200])
         for _ in 0..<3 { #expect(await frames.grab { _ in nil } != nil) }
         #expect(await frames.grab { _ in nil } == nil)
-        #expect(await frames.grab { _ in nil } == nil) // no more frames after a failure
+        #expect(await frames.grab { _ in nil } == nil)
         guard case let .image(image, problem, gapMarked) = await frames.finish() else {
             Issue.record("expected an image")
             return
@@ -88,7 +86,6 @@ struct ScrollingFailureTests {
         #expect(problem == nil)
     }
 
-    // #71: a flick past the region, then Stop: the held frame is kept and flagged for the HUD.
     @Test func stopAfterAFlickKeepsTheLastScreen() async {
         let frames = collector([0, 600])
         #expect(await frames.grab { _ in nil } == .started)

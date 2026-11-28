@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// One flow per capture kind. Everything here runs on the main actor between awaits.
 extension CaptureCoordinator {
     func run(_ kind: CaptureKind, action: AfterCaptureAction?, app: FrontApp?) async throws {
         let geometry = DisplayGeometry.fromCurrentScreens()
@@ -25,12 +24,10 @@ extension CaptureCoordinator {
                 try await select(flow, windows: windows)
             }
         case .area, .window, .allInOne, .text, .selfTimer:
-            // Self-timer: pick the area (or window) first, then count down, then capture live (PLAN §3.1).
             try await select(flow, windows: windows)
         }
     }
 
-    /// A capture at a known rect (URL scheme regions), skipping interactive selection.
     func run(_ kind: CaptureKind, rect: CGRect, action: AfterCaptureAction?, app: FrontApp?) async throws {
         let geometry = DisplayGeometry.fromCurrentScreens()
         let windows = (try? await source.shareableWindows()) ?? []
@@ -51,7 +48,6 @@ extension CaptureCoordinator {
         }
     }
 
-    /// OCR of a known rect with an optional Keep Line Breaks override (URL `capture-text`).
     func runText(_ rect: CGRect, lineBreaks: Bool?, app: FrontApp?) async throws {
         let windows = (try? await source.shareableWindows()) ?? []
         let flow = Flow(kind: .text, geometry: DisplayGeometry.fromCurrentScreens(),
@@ -78,7 +74,6 @@ extension CaptureCoordinator {
         var errorDescription: String? { "No capturable window for \(app)." }
     }
 
-    /// Per-capture values handed between the steps of a flow.
     struct Flow {
         let kind: CaptureKind
         let geometry: DisplayGeometry
@@ -91,11 +86,7 @@ extension CaptureCoordinator {
         await deliver(image, kind: kind ?? flow.kind, context: context ?? flow.context, action: flow.action)
     }
 
-    // MARK: - Selection overlay
-
     private func select(_ flow: Flow, windows: [ShareableWindow], preselected: CGRect? = nil) async throws {
-        // Frozen stills only when they're shown and used: live mode and the self-timer capture after.
-        // Unfrozen, the magnifier samples small live regions instead (#62, #90).
         let sources = OverlaySources(kind: flow.kind, freezeScreen: settings.freezeScreen,
                                      showMagnifier: settings.showMagnifier)
         let frozen = sources.freezes ? try await source.captureAllDisplays() : []
@@ -110,7 +101,6 @@ extension CaptureCoordinator {
         let overlay = SelectionOverlay(stills: frozen, geometry: flow.geometry, windows: windows, options: options,
                                        sampler: sources.magnifier == .live ? ScreenPixelSampler() : nil)
         let outcome = await overlay.run()
-        // The displays may have changed while selecting (#131): cut with what the overlay ended on.
         let stills = overlay.stills
         let flow = Flow(kind: flow.kind, geometry: overlay.geometry, context: flow.context, action: flow.action)
         switch outcome {
@@ -174,8 +164,6 @@ extension CaptureCoordinator {
         }
     }
 
-    /// Frozen mode cuts the stills taken at shortcut time (composited across displays); live mode
-    /// re-captures after the overlay hides.
     private func areaImage(_ rect: CGRect, stills: [CapturedImage], geometry: DisplayGeometry) async throws
         -> CapturedImage {
         if !stills.isEmpty, let image = AreaCompositor.image(of: rect, geometry: geometry, stills: stills) {
@@ -185,11 +173,6 @@ extension CaptureCoordinator {
         return try await source.captureArea(pointRect: rect)
     }
 
-    // MARK: - Other flows
-
-    /// OCR of a selected area, awaited so `--quit` waits for it. Without a handler, posts the rect.
-    /// Every path (shortcut, menu, All-In-One, URL region) lands here, and the `.text` History record
-    /// is written here rather than in the handler, so its OCR text is searchable (#53, #72).
     private func recognizeText(_ rect: CGRect, stills: [CapturedImage], _ flow: Flow,
                                lineBreaks: Bool? = nil) async throws {
         guard let textHandler else { return post(.captureTextRequested, rect: rect) }
@@ -211,7 +194,6 @@ extension CaptureCoordinator {
         await deliver(try await source.captureArea(pointRect: rect), flow, as: .selfTimer)
     }
 
-    /// The display under the cursor, or every display as separate files.
     private func captureFullscreen(_ flow: Flow) async throws {
         if settings.fullscreenAllDisplays {
             for image in try await source.captureAllDisplays() {
@@ -226,14 +208,12 @@ extension CaptureCoordinator {
         await deliver(try await source.captureDisplay(display.id), flow)
     }
 
-    /// Scrolling capture runs inside this capture task, so `--quit` waits for it.
     private func scroll(_ rect: CGRect, _ flow: Flow) async {
         guard let scrollingHandler else { return post(.scrollingCaptureRequested, rect: rect) }
         try? await Task.sleep(for: Self.overlayHideDelay)
         await scrollingHandler(rect, flow.context, flow.action)
     }
 
-    /// Hands a region to a feature another worker owns (scrolling, OCR).
     private func post(_ name: Notification.Name, rect: CGRect) {
         appLog.notice("Posting \(name.rawValue, privacy: .public) for \(String(describing: rect), privacy: .public)")
         NotificationCenter.default.post(name: name, object: self, userInfo: ["rect": NSValue(rect: rect)])

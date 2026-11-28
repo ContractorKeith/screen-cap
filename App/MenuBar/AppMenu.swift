@@ -1,10 +1,8 @@
 import Foundation
 import ScreenCapKit
 
-/// The status menu's contents. Add a row here to add a menu item.
 @MainActor
 enum AppMenu {
-    /// Everything the menu can trigger, injected so tests can record calls.
     struct Actions {
         var capture: @MainActor (CaptureKind) -> Void
         var selfTimer: @MainActor (Int) -> Void
@@ -57,7 +55,6 @@ enum AppMenu {
         ]
     }
 
-    /// A row that asks a feature to act by posting its notification (Quick Access observes these).
     private static func post(_ name: Notification.Name) -> @MainActor () -> Void {
         { NotificationCenter.default.post(name: name, object: nil) }
     }
@@ -66,7 +63,6 @@ enum AppMenu {
         .item(MenuAction(title, shortcut: ShortcutCatalog.name(for: kind)) { actions.capture(kind) })
     }
 
-    /// "Start (5 s)" with the shortcut, then one row per length; the current length is checked.
     private static func selfTimerEntries(_ actions: Actions) -> [MenuEntry] {
         let start = MenuEntry.item(MenuAction("Start", shortcut: .selfTimer) { actions.capture(.selfTimer) })
         let lengths = AppSettings.Defaults.selfTimerChoices.map { seconds in

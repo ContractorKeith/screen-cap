@@ -3,16 +3,13 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// An export file format. Lossy formats carry their quality, 0...1.
 public enum ExportFormat: Sendable, Equatable {
     case png
     case jpeg(quality: Double)
     case heic(quality: Double)
     case tiff
-    /// Single-page PDF with the image as the page.
     case pdf
 
-    /// Maps a saved setting to an export format.
     public init(_ format: ImageFormat, quality: Double) {
         switch format {
         case .png: self = .png
@@ -49,10 +46,6 @@ public enum ExportError: Error, Equatable {
     case encodingFailed(String)
 }
 
-/// Encodes a rendered image with ImageIO (or Core Graphics for PDF).
-///
-/// `scale` is the image's pixels per point. It sets the DPI metadata (72 × scale, so a 2x
-/// export opens at its point size) and the PDF page size (pixels ÷ scale points).
 public struct Exporter {
     public var image: CGImage
     public var format: ExportFormat
@@ -64,7 +57,6 @@ public struct Exporter {
         self.scale = scale
     }
 
-    /// The encoded file contents.
     public func data() throws -> Data {
         guard scale > 0, scale.isFinite else { throw ExportError.invalidScale(scale) }
         if format == .pdf { return try pdfData() }
@@ -89,7 +81,6 @@ public struct Exporter {
         return data as Data
     }
 
-    /// Writes `data()` to `url` atomically.
     public func write(to url: URL) throws {
         try data().write(to: url, options: .atomic)
     }

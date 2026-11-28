@@ -1,11 +1,9 @@
 import ScreenCapKit
 import SwiftUI
 
-/// File naming, format and capture behaviour.
 struct ScreenshotsSettingsPane: View {
     @Bindable var settings: AppSettings
 
-    /// Filename tokens with a one-line explanation each (FilenameTemplate).
     static let tokens: [(token: String, meaning: String)] = [
         ("{date}", "2026-10-31"),
         ("{time}", "14.05.09"),

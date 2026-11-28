@@ -1,21 +1,13 @@
 import AppKit
 import ScreenCapKit
 
-/// What a key press does in a focused Quick Access panel (#129).
 enum QuickAccessKeyAction: Equatable {
     case command(QuickAccessCommand)
-    /// ⌘⌫ / ⌘⌦: delete without the unsaved-capture prompt (#147).
     case confirmedDelete
-    /// Focus the next older panel.
     case next
-    /// Focus the next newer panel.
     case previous
 }
 
-/// Keyboard map for a focused Quick Access panel, kept pure so it is unit-tested.
-/// ⌘C copy, ⌘S save, ⌘E or Return annotate, ⌘P pin, ⌘T copy text, ⌘R show in Finder,
-/// ⌫ delete (asks first if never saved, #147), ⌘⌫ delete without asking, Esc close,
-/// Tab / ⇧Tab and the arrow keys move between panels.
 enum QuickAccessKeys {
     enum KeyCode {
         static let returnKey: UInt16 = 36
@@ -30,13 +22,10 @@ enum QuickAccessKeys {
         static let upArrow: UInt16 = 126
     }
 
-    /// ⌘ + letter, read from the layout's characters so it follows the keyboard layout.
     private static let commandLetters: [String: QuickAccessCommand] = [
         "c": .copy, "s": .save, "e": .annotate, "p": .pin, "t": .ocr, "r": .reveal, "w": .close
     ]
 
-    /// `characters` is `charactersIgnoringModifiers`; `corner` decides which way the stack grows,
-    /// so ↑ means "older" in a bottom corner and "newer" in a top one.
     static func action(keyCode: UInt16, characters: String?, modifiers: NSEvent.ModifierFlags,
                        corner: ScreenCorner) -> QuickAccessKeyAction? {
         let mods = modifiers.intersection([.command, .shift, .option, .control])
@@ -63,8 +52,6 @@ enum QuickAccessKeys {
         }
     }
 
-    /// Older panels sit away from the corner: above it in a bottom corner, below it in a top one,
-    /// and the next column out toward the screen center.
     private static func arrow(_ keyCode: UInt16, corner: ScreenCorner) -> QuickAccessKeyAction {
         let top = corner == .topLeft || corner == .topRight
         let left = corner == .topLeft || corner == .bottomLeft
@@ -76,7 +63,6 @@ enum QuickAccessKeys {
         }
     }
 
-    /// Index of the panel to focus after moving from `index` among `count` visible panels; wraps.
     static func move(from index: Int, by action: QuickAccessKeyAction, count: Int) -> Int {
         guard count > 0 else { return 0 }
         switch action {

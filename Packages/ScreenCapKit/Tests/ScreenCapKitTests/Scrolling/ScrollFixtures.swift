@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
 
-/// Deterministic PRNG (SplitMix64) so synthetic pages are the same on every run.
 struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
     init(seed: UInt64) { state = seed }
@@ -15,8 +14,6 @@ struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-/// Synthetic scroll content as lines (rows for vertical, columns for horizontal) of opaque
-/// RGBA pixels packed as UInt32 in memory byte order.
 enum ScrollFixtures {
     typealias Line = [UInt32]
 
@@ -24,8 +21,6 @@ enum ScrollFixtures {
         UInt32(red) | UInt32(green) << 8 | UInt32(blue) << 16 | 0xff00_0000
     }
 
-    /// A page of distinctive 60-line color bands. Each band opens with 4 blank lines (blank
-    /// space matches at any offset, like real pages); the rest carries text-like dark speckles.
     static func page(length: Int, breadth: Int, seed: UInt64) -> [Line] {
         var random = SeededGenerator(seed: seed)
         var bandColor = pixel(255, 255, 255)
@@ -47,8 +42,6 @@ enum ScrollFixtures {
         }
     }
 
-    /// Viewport frames scrolled by `step`, with fixed `header` and `footer` lines drawn on each.
-    /// The last frame is clamped to the end of the page.
     static func frames(page: [Line], viewport: Int, header: [Line], footer: [Line], step: Int) -> [[Line]] {
         let visible = viewport - header.count - footer.count
         var starts = Array(stride(from: 0, to: page.count - visible, by: step))
@@ -56,7 +49,6 @@ enum ScrollFixtures {
         return starts.map { header + page[$0..<$0 + visible] + footer }
     }
 
-    /// Builds an image whose lines along `axis` are `lines`.
     static func image(lines: [Line], axis: ScrollAxis) -> CGImage {
         let length = lines.count
         let breadth = lines.first?.count ?? 0
@@ -70,7 +62,6 @@ enum ScrollFixtures {
             }
         }
         let data = pixels.withUnsafeBytes { Data($0) }
-        // Fixture sizes are always valid, so these force unwraps cannot fail.
         // swiftlint:disable force_unwrapping
         return CGImage(
             width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
@@ -82,7 +73,6 @@ enum ScrollFixtures {
         // swiftlint:enable force_unwrapping
     }
 
-    /// Reads `image` back as lines along `axis`, through an independent sRGB RGBA bitmap.
     static func lines(of image: CGImage, axis: ScrollAxis) -> [Line] {
         let width = image.width
         let height = image.height
@@ -98,7 +88,6 @@ enum ScrollFixtures {
         }
         let length = axis == .vertical ? height : width
         let breadth = axis == .vertical ? width : height
-        // Vertical lines are rows: copy them whole, a per-pixel map is slow in debug (#140).
         if axis == .vertical {
             return (0..<length).map { Array(pixels[$0 * width..<($0 + 1) * width]) }
         }
@@ -107,14 +96,10 @@ enum ScrollFixtures {
         }
     }
 
-    /// A list of `rows` text rows spread over `length` lines (rows 18 or 19 lines tall at 80 rows
-    /// over 1500), every row drawn from the same "glyphs", like a log or Terminal repeating one line.
-    /// With `ruleEvery`, every n-th row is a horizontal rule instead, like a table.
     static func repetitiveList(rows: Int, length: Int, breadth: Int, ruleEvery: Int? = nil) -> [Line] {
         var random = SeededGenerator(seed: 21)
         let white = pixel(255, 255, 255)
         let ink = pixel(30, 30, 30)
-        // One row of text: 12 lines of speckled glyphs, then blank space.
         let glyphs: [Line] = (0..<12).map { _ in
             (0..<breadth).map { index in
                 let isText = index > 8 && index < breadth * 2 / 3
@@ -134,7 +119,6 @@ enum ScrollFixtures {
         }
     }
 
-    /// Solid header/footer-style lines with their own speckle pattern.
     static func bar(length: Int, breadth: Int, seed: UInt64) -> [Line] {
         page(length: length, breadth: breadth, seed: seed).map { line in line.map { $0 ^ 0x0030_0000 } }
     }

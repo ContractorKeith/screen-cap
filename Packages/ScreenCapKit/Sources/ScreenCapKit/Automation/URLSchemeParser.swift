@@ -1,10 +1,6 @@
-// Automation: parses screencap:// URLs into AutomationCommand values.
-// Command names and parameter keys are case-insensitive; values are case-sensitive.
-
 import Foundation
 import UniformTypeIdentifiers
 
-/// Why a URL couldn't be turned into a command.
 public enum URLSchemeParseError: Error, Equatable, Sendable {
     case wrongScheme(String)
     case unknownCommand(String)
@@ -29,7 +25,6 @@ extension URLSchemeParseError: LocalizedError {
     }
 }
 
-/// Turns a `screencap://<command>?<params>` URL into an `AutomationCommand`.
 public struct URLSchemeParser: Sendable {
     public typealias ParseError = URLSchemeParseError
 
@@ -39,12 +34,10 @@ public struct URLSchemeParser: Sendable {
         self.files = fileChecker
     }
 
-    /// Parse with the real filesystem.
     public static func parse(_ url: URL) throws -> AutomationCommand {
         try URLSchemeParser().parse(url)
     }
 
-    /// Parse a URL, or throw a `ParseError` describing the first problem found.
     public func parse(_ url: URL) throws -> AutomationCommand {
         guard let scheme = url.scheme, scheme.lowercased() == ScreenCapKit.urlScheme else {
             throw ParseError.wrongScheme(url.scheme ?? "")
@@ -58,8 +51,6 @@ public struct URLSchemeParser: Sendable {
         let params = try Params(items: components?.queryItems ?? [], allowed: spec.keys)
         return try spec.build(params, self)
     }
-
-    // MARK: - Command table
 
     private struct Spec: Sendable {
         let keys: Set<String>
@@ -108,8 +99,6 @@ public struct URLSchemeParser: Sendable {
         }
     ]
 
-    // MARK: - Shared parameter rules
-
     private func captureText(_ params: Params) throws -> AutomationCommand {
         let lineBreaks = try params.bool("linebreaks") ?? true
         let region = try params.region()
@@ -119,12 +108,10 @@ public struct URLSchemeParser: Sendable {
         case let (nil, region?): return .captureText(source: .region(region), lineBreaks: lineBreaks)
         case (nil, nil): return .captureText(source: nil, lineBreaks: lineBreaks)
         case (.some, .some):
-            // filepath and a region are mutually exclusive.
             throw ParseError.invalidParameter(name: "filepath", value: params["filepath"] ?? "")
         }
     }
 
-    /// Reads `filepath`, expands `~`, and checks it is an absolute path to a readable image.
     private func imageFile(_ params: Params) throws -> URL? {
         guard let raw = params["filepath"] else { return nil }
         let expanded = (raw as NSString).expandingTildeInPath
@@ -140,7 +127,6 @@ public struct URLSchemeParser: Sendable {
     }
 }
 
-/// Query parameters keyed by lowercased name, validated against a command's allowed keys.
 private struct Params {
     private let values: [String: String]
 
@@ -150,7 +136,6 @@ private struct Params {
             let key = item.name.lowercased()
             guard allowed.contains(key) else { throw URLSchemeParseError.unknownParameter(item.name) }
             let value = item.value ?? ""
-            // Empty and repeated values are always a mistake in a hand-written URL.
             guard !value.isEmpty, values[key] == nil else {
                 throw URLSchemeParseError.invalidParameter(name: key, value: value)
             }
@@ -180,7 +165,6 @@ private struct Params {
         }
     }
 
-    /// All of x, y, width, height or none of them. `display` defaults to 1 and needs a region.
     func region() throws -> Region? {
         let rectKeys = ["x", "y", "width", "height"]
         let present = rectKeys.filter { values[$0] != nil }
@@ -193,7 +177,6 @@ private struct Params {
         }
         let x = try number("x", minimum: 0, inclusive: true)
         let y = try number("y", minimum: 0, inclusive: true)
-        // Under a point there's nothing to capture; say so here rather than as "off screen" later.
         let width = try number("width", minimum: 1, inclusive: true)
         let height = try number("height", minimum: 1, inclusive: true)
         var display = 1

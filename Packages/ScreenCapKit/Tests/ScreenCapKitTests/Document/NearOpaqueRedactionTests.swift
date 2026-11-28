@@ -3,10 +3,6 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-// #99: bars that look black but aren't fully opaque count as redactions, and bake solid, so a
-// levels stretch (0–20 → 0–255) on the saved base.png recovers nothing. Fixture from the
-// 2026-10-31 skeptic pass 3 harness (`redact3`).
-// Serialized: Vision requests deadlock when run concurrently on CI runners.
 @Suite("Near-opaque redactions", .serialized)
 struct NearOpaqueRedactionTests {
     private static let text = RedactionOCRMatrixTests.text
@@ -33,7 +29,6 @@ struct NearOpaqueRedactionTests {
                  annotations: [annotation])
     }
 
-    /// Levels: maps 0...20 to 0...255, which brings back text under a near-black bar.
     static func stretched(_ image: CGImage) throws -> CGImage {
         let width = image.width, height = image.height
         let context = try #require(CGContext(
@@ -95,7 +90,6 @@ struct NearOpaqueRedactionTests {
         let bar = Annotation.Kind.rectangle(rect: rect, filled: true, cornerRadius: 0)
         #expect(Annotation(style: .init(fillColor: .black, opacity: 0.9), kind: bar).isOpaqueCover)
         #expect(!Annotation(style: .init(fillColor: .black, opacity: 0.85), kind: bar).isOpaqueCover)
-        // Opacity and fill alpha combine.
         #expect(!Annotation(style: .init(fillColor: RGBAColor(red: 0, green: 0, blue: 0, alpha: 0.94), opacity: 0.94),
                             kind: bar).isOpaqueCover)
         let dark = RGBAColor(red: 0.15, green: 0.1, blue: 0.2)

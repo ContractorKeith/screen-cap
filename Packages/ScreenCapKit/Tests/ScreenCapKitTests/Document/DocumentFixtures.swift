@@ -2,9 +2,7 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
 
-/// Shared fixtures for the Document tests.
 enum DocumentFixtures {
-    /// One annotation of every kind, including every arrow style and highlight/spotlight variant.
     static let everyKind: [Annotation.Kind] = [
         .arrow(start: CGPoint(x: 10, y: 20), end: CGPoint(x: 110, y: 80), style: .straight),
         .arrow(start: CGPoint(x: 10, y: 20), end: CGPoint(x: 110, y: 80), style: .tapered),
@@ -44,7 +42,6 @@ enum DocumentFixtures {
         }
     }
 
-    /// A solid-color RGBA image of the given pixel size.
     static func image(width: Int, height: Int, red: CGFloat = 1, green: CGFloat = 0, blue: CGFloat = 0) -> CGImage {
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

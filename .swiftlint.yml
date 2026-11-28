@@ -23,3 +23,11 @@ opt_in_rules:
   - first_where
   - sorted_imports
   - vertical_whitespace_closing_braces
+
+custom_rules:
+  no_comments:
+    name: "No Comments"
+    regex: '//(?!\s*(swiftlint:|swift-tools-version))|/\*'
+    match_kinds: [comment, doccomment]
+    message: "Comments are banned: make the code say it, put decisions in docs/adr/, file an issue for a hack (/delete-comment)."
+    severity: error

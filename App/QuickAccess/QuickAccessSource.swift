@@ -2,13 +2,8 @@ import Foundation
 import ImageIO
 import ScreenCapKit
 
-/// Turns a file or history record into a Quick Access result, for `add-quick-access-overlay`,
-/// History → Restore, and Restore Recently Closed (#41). No UI, so it is unit-tested.
 @MainActor
 enum QuickAccessSource {
-    /// The record with `recordID`, else the history record stored at `url`, else `url` itself.
-    /// A file that isn't in history is added as a `.pinnedImport` record so close, restore and
-    /// OCR work on it like on a capture. Nil when the image can't be read.
     static func result(url: URL?, recordID: UUID?, history: HistoryStore?) async -> CaptureResult? {
         let record = await findRecord(url: url, recordID: recordID, history: history)
         guard let fileURL = record?.fileURL ?? url, let image = loadImage(fileURL) else { return nil }

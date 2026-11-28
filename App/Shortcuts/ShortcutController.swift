@@ -1,6 +1,5 @@
 @preconcurrency import KeyboardShortcuts
 
-/// Wires every catalog shortcut to its command. Handlers fire on key up, on the main thread.
 @MainActor
 final class ShortcutController {
     private let perform: @MainActor (ShortcutCatalog.Command) -> Void

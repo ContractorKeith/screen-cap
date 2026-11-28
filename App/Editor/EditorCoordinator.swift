@@ -3,14 +3,10 @@ import ScreenCapKit
 import UniformTypeIdentifiers
 
 extension Notification.Name {
-    // `openAnnotateRequested` is shared; see App/Automation/AutomationNotifications.swift.
-    /// Menu: Annotate ▸ Open Image…
     static let openEditorImageRequested = Notification.Name("ScreenCapOpenEditorImageRequested")
-    /// Menu: Annotate ▸ Open from Clipboard…
     static let openEditorClipboardRequested = Notification.Name("ScreenCapOpenEditorClipboardRequested")
 }
 
-/// Opens editor windows: the `.annotate` capture sink, Quick Access requests and the menu rows.
 @MainActor
 final class EditorCoordinator: CaptureSink {
     private let settings: AppSettings
@@ -24,7 +20,6 @@ final class EditorCoordinator: CaptureSink {
         observe()
     }
 
-    /// Creates the coordinator for `AppDelegate.installFeatures()`.
     static func install(settings: AppSettings) -> EditorCoordinator {
         EditorCoordinator(settings: settings)
     }
@@ -44,18 +39,14 @@ final class EditorCoordinator: CaptureSink {
         do {
             show(try EditorDocumentModel.open(url))
         } catch {
-            // A HUD, not an app-modal alert: from Finder or `open -a` the menu-bar app isn't active,
-            // so a modal could open hidden behind other windows and block the run loop (#105).
             appLog.error("Couldn't open \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
             HUDPanel.show(error.localizedDescription, duration: .seconds(4))
         }
     }
 
-    /// Asks for an image or `.screencap` file.
     func openImagePanel() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .jpeg, .heic, .tiff, .image, EditorWindowController.projectType]
-        // Info.plist exports the .screencap package type; this still covers `swift run`, where it isn't registered.
         panel.canChooseDirectories = true
         panel.treatsFilePackagesAsDirectories = false
         panel.message = "Choose an image or a ScreenCap project to annotate."
@@ -74,11 +65,8 @@ final class EditorCoordinator: CaptureSink {
         show(EditorDocumentModel(snapshot: EditorSnapshot(image: cgImage, scale: scale)))
     }
 
-    // MARK: - Quit
-
     private lazy var quitReviewer = QuitReviewer { [unowned self] in self.windows }
 
-    /// `applicationShouldTerminate`: see `QuitReviewer.start(reply:)`.
     func reviewUnsavedBeforeQuit(reply: @escaping @MainActor (Bool) -> Void) -> NSApplication.TerminateReply {
         quitReviewer.start(reply: reply)
     }
@@ -108,7 +96,6 @@ final class EditorCoordinator: CaptureSink {
     }
 }
 
-/// The status-menu rows for the editor; `AppMenu` adds them as one submenu.
 @MainActor
 enum EditorMenu {
     static var entries: [MenuEntry] {

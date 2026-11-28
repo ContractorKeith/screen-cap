@@ -1,8 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// In-place text editing: an NSTextView laid over the text object while it is hidden from the render.
-
 extension CanvasView: NSTextViewDelegate {
     func beginTextEditing(_ id: UUID) {
         commitTextEditing()
@@ -30,8 +28,6 @@ extension CanvasView: NSTextViewDelegate {
         editor.selectAll(nil)
     }
 
-    /// Writes the edited string back (growing the box to fit) and removes the overlay.
-    /// An empty string deletes the object.
     func commitTextEditing() {
         guard let editor = textEditor, let id = model.editingTextID else { return }
         textEditor = nil
@@ -68,8 +64,6 @@ extension CanvasView: NSTextViewDelegate {
     func textDidEndEditing(_ notification: Notification) {
         commitTextEditing()
     }
-
-    // MARK: - Text look (close to the renderer's presets)
 
     static func font(for preset: TextPreset, size: Double) -> NSFont {
         switch preset {

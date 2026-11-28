@@ -4,7 +4,6 @@ import Foundation
 import Testing
 import Vision
 
-/// Runs real Vision requests against images rendered in code.
 @Suite("Vision recognition", .serialized)
 struct VisionRecognitionTests {
     struct OCRCase: Sendable, CustomStringConvertible {
@@ -55,9 +54,7 @@ struct VisionRecognitionTests {
                 return "Hello, \\(name)! [\\(count)]"
             }
             """,
-            // Vision's model differs per macOS release: 99% on macOS 26, 94% on the macOS 15 CI runner.
             font: "Menlo", size: 16, languages: nil, ignoresWhitespace: false, minimumAccuracy: 0.92,
-            // Code isn't prose: dictionary correction rewrites identifiers and punctuation.
             usesLanguageCorrection: false
         )
     ]
@@ -127,12 +124,10 @@ struct VisionRecognitionTests {
         #expect(lines.count == 3)
         #expect(lines == lines.sorted { $0.minY < $1.minY })
 
-        // Each detected box sits on the band where that line was drawn.
         for (box, band) in zip(lines, rendered.bands) {
             #expect(band.contains(box.midY), "box \(box) not on band \(band)")
         }
 
-        // A highlighter stroke through the middle of line 2, as the user would drag it.
         let middle = rendered.bands[1]
         let stroke = CGRect(x: 60, y: (middle.lowerBound + middle.upperBound) / 2 - 6, width: 300, height: 12)
         #expect(TextLineDetector.snapHeight(for: stroke, lines: lines) == lines[1])

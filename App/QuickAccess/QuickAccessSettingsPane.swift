@@ -1,7 +1,6 @@
 import ScreenCapKit
 import SwiftUI
 
-/// Quick Access options bound to `AppSettings.quickAccess`.
 struct QuickAccessSettingsPane: View {
     @Bindable var settings: AppSettings
     @AppStorage(QuickAccessPreferences.showAfterCaptureKey) private var showAfterCapture = true

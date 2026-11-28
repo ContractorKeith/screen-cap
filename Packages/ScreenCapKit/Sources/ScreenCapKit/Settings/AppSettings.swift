@@ -2,11 +2,9 @@ import CoreGraphics
 import Foundation
 import Observation
 
-/// Typed app settings. Every property loads from the store at init and writes back on change.
 @MainActor
 @Observable
 public final class AppSettings {
-    /// Storage keys. Raw values are the persisted key names; don't rename them.
     public enum Key: String, CaseIterable, Sendable {
         case saveFolder, filenameTemplate, imageFormat, retinaScale, jpegQuality, copyMode
         case afterCaptureActions, freezeScreen, showCrosshair, showMagnifier, quickAccess
@@ -16,7 +14,6 @@ public final class AppSettings {
         case wallpaper, historyRetentionDays, windowBackground
     }
 
-    /// Default values, shared with tests.
     public enum Defaults {
         public static let saveFolder = URL.desktopDirectory
         public static let filenameTemplate = "ScreenCap {date} at {time}"
@@ -37,7 +34,6 @@ public final class AppSettings {
         ]
         public static let ocrLanguages = ["en-US"]
         public static let selfTimerSeconds = 5
-        /// Countdown lengths offered in the menu and settings.
         public static let selfTimerChoices = [3, 5, 10]
         public static let wallpaper = WallpaperOptions()
         public static let historyRetentionDays = HistoryStore.defaultRetentionDays
@@ -49,10 +45,8 @@ public final class AppSettings {
     public var filenameTemplate: String { didSet { persist(.filenameTemplate, filenameTemplate) } }
     public var imageFormat: ImageFormat { didSet { persist(.imageFormat, imageFormat) } }
     public var retinaScale: RetinaScale { didSet { persist(.retinaScale, retinaScale) } }
-    /// 0.0...1.0. Out-of-range values are clamped when read through `saveOptions`.
     public var jpegQuality: Double { didSet { persist(.jpegQuality, jpegQuality) } }
     public var copyMode: CopyMode { didSet { persist(.copyMode, copyMode) } }
-    /// Overrides per shortcut; missing entries fall back to `Defaults.afterCaptureAction`.
     public var afterCaptureActions: [CaptureShortcut: AfterCaptureAction] {
         didSet { persist(.afterCaptureActions, afterCaptureActions) }
     }
@@ -61,25 +55,16 @@ public final class AppSettings {
     public var showMagnifier: Bool { didSet { persist(.showMagnifier, showMagnifier) } }
     public var quickAccess: QuickAccessOptions { didSet { persist(.quickAccess, quickAccess) } }
     public var hideDesktopIcons: Bool { didSet { persist(.hideDesktopIcons, hideDesktopIcons) } }
-    /// Mirror of `SMAppService.mainApp` status for the UI; the app shell owns the real toggle.
     public var launchAtLogin: Bool { didSet { persist(.launchAtLogin, launchAtLogin) } }
-    /// Last area selection in global screen coordinates, for Previous Area.
     public var lastCaptureRect: CGRect? { didSet { persist(.lastCaptureRect, lastCaptureRect) } }
     public var colorPalette: [RGBAColor] { didSet { persist(.colorPalette, colorPalette) } }
     public var ocrKeepLineBreaks: Bool { didSet { persist(.ocrKeepLineBreaks, ocrKeepLineBreaks) } }
-    /// BCP 47 language codes for Vision text recognition, in priority order.
     public var ocrLanguages: [String] { didSet { persist(.ocrLanguages, ocrLanguages) } }
-    /// Keep the system shadow (with transparent surround) on window captures.
     public var windowShadow: Bool { didSet { persist(.windowShadow, windowShadow) } }
-    /// Fullscreen captures every display as separate files instead of the one under the cursor.
     public var fullscreenAllDisplays: Bool { didSet { persist(.fullscreenAllDisplays, fullscreenAllDisplays) } }
-    /// Self-timer countdown in seconds.
     public var selfTimerSeconds: Int { didSet { persist(.selfTimerSeconds, selfTimerSeconds) } }
-    /// Background for "window with background" captures.
     public var wallpaper: WallpaperOptions { didSet { persist(.wallpaper, wallpaper) } }
-    /// Window captures are composited onto `wallpaper` with its padding (PLAN §3.1).
     public var windowBackground: Bool { didSet { persist(.windowBackground, windowBackground) } }
-    /// Days of capture history to keep; older captures are purged.
     public var historyRetentionDays: Int { didSet { persist(.historyRetentionDays, historyRetentionDays) } }
 
     public init(store: any SettingsStore = UserDefaultsSettingsStore()) {
@@ -109,7 +94,6 @@ public final class AppSettings {
         historyRetentionDays = Self.load(.historyRetentionDays, from: store) ?? Defaults.historyRetentionDays
     }
 
-    /// After-capture action for a shortcut, falling back to the default.
     public func afterCaptureAction(for shortcut: CaptureShortcut) -> AfterCaptureAction {
         afterCaptureActions[shortcut] ?? Defaults.afterCaptureAction
     }
@@ -118,7 +102,6 @@ public final class AppSettings {
         afterCaptureActions[shortcut] = action
     }
 
-    /// Snapshot of the save-related settings for the exporter.
     public var saveOptions: SaveOptions {
         SaveOptions(
             format: imageFormat,
@@ -129,9 +112,6 @@ public final class AppSettings {
         )
     }
 
-    /// Puts every setting back to its default. Launch at Login is left alone (the system owns it),
-    /// and so is History retention: it governs stored captures, and dropping 60 or 90 days back to
-    /// 30 would delete the older ones at the next purge (#125).
     public func resetToDefaults() {
         let fresh = AppSettings(store: InMemorySettingsStore())
         saveFolder = fresh.saveFolder
@@ -157,9 +137,6 @@ public final class AppSettings {
         windowBackground = fresh.windowBackground
     }
 
-    // MARK: - Persistence
-
-    /// Decodes a stored value; nil when missing or unreadable (so the default applies).
     private static func load<Value: Decodable>(_ key: Key, from store: any SettingsStore) -> Value? {
         guard let data = store.data(forKey: key.rawValue) else { return nil }
         return try? JSONDecoder().decode(Value.self, from: data)

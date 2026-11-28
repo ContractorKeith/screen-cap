@@ -11,11 +11,10 @@ struct PreviousAreaTests {
         #expect(area.rect == nil)
 
         area.remember(CGRect(x: 10, y: 20, width: 300, height: 200))
-        area.remember(CGRect(x: 50, y: 60, width: -100, height: 80)) // negative width is standardized
+        area.remember(CGRect(x: 50, y: 60, width: -100, height: 80))
         #expect(area.rect == CGRect(x: -50, y: 60, width: 100, height: 80))
         #expect(store.lastRect == area.rect)
 
-        // A store with a saved value (e.g. from Settings) is picked up.
         #expect(PreviousArea(store: store).rect == CGRect(x: -50, y: 60, width: 100, height: 80))
 
         area.clear()

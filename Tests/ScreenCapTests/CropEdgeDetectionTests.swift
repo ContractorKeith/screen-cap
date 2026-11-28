@@ -29,7 +29,6 @@ struct CropEdgeDetectionTests {
         #expect(CropEdgeDetector.edges(in: model.baseImage).xEdges == [50])
         let detection = model.beginCrop()
         let revision = model.revision
-        // Stay on the main actor until the edit, so detection cannot publish first.
         model.flip(horizontal: true)
         #expect(model.revision > revision)
         await detection.value

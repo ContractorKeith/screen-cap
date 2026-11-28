@@ -17,7 +17,6 @@ struct PathSmoothingTests {
 
     @Test func midpointMatchesTheSpline() {
         let smoothed = PathSmoothing.catmullRom(points: points, samplesPerSegment: 2)
-        // First segment at t = 0.5 with the start point repeated as its own neighbor.
         #expect(abs(smoothed[1].x - 55) < 1e-9)
         #expect(abs(smoothed[1].y - 55) < 1e-9)
     }

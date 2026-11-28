@@ -17,6 +17,7 @@ enforces it. Only Developer ID signing (`SIGN_IDENTITY`) makes grants persist.
 
 ## Pointers
 - `docs/PLAN.md` — the build plan: feature matrix, architecture, milestones, acceptance.
+- `docs/adr/` — decision records: why the code is the way it is. Read before "simplifying" anything.
 
 ## Commands
 ```bash
@@ -26,13 +27,17 @@ make bundle       # scripts/bundle.sh -> build/ScreenCap.app (release, ad-hoc si
 make run          # bundle, then relaunch build/ScreenCap.app
 make dmg          # bundle, then dist/ScreenCap-<version>.dmg (version from ScreenCapKit.version)
 make appcast      # Sparkle appcast for dist/ (needs SUPublicEDKey; see scripts/appcast.sh)
-make lint         # swiftlint --strict
+make lint         # swiftlint --strict with the comment baseline, then scripts/check-comments.sh
+make lint-baseline # rewrite .swiftlint-baseline.json after deleting comments (it may only shrink)
 make clean
 pkill -x ScreenCap                                   # quit a running build
 # Optional, Xcode users only: xcodegen generate && open ScreenCap.xcodeproj
 ```
 
 ## Conventions & Gotchas
+- No code comments (SwiftLint `no_comments`, `scripts/check-comments.sh`). Make the code say it; put a
+  non-obvious decision in a `docs/adr/` record; file a `comment-debt` issue for a hack. Process: the
+  `delete-comment` skill. `.swiftlint-baseline.json` is the ratchet and CI fails if it grows.
 - Swift 6 strict concurrency. SwiftUI for windows and settings, AppKit for overlays,
   panels and the menu bar. Capture with ScreenCaptureKit only (no `CGWindowListCreateImage`).
 - Logic lives in the `ScreenCapKit` Swift package so it can be unit-tested without the app.

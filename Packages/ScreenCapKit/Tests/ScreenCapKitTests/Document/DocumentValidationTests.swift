@@ -15,7 +15,6 @@ struct DocumentValidationTests {
         """.utf8)
     }
 
-    /// Non-finite values are strings because JSON has no NaN or infinity literals.
     private func token(_ value: String) -> String {
         ["NaN", "Infinity", "-Infinity"].contains(value) ? "\"\(value)\"" : value
     }
@@ -23,7 +22,6 @@ struct DocumentValidationTests {
     private func reject(_ data: Data, field: String) throws {
         let error = ProjectFileError.invalidGeometry(field)
         #expect(throws: error) { try ProjectFile.decodeDocument(data) }
-        // Also exercise actual non-finite Doubles, rather than just JSON type errors.
         let decoder = JSONDecoder()
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(
             positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN"

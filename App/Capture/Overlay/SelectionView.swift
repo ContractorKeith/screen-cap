@@ -1,10 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-/// Draws the overlay for one display and forwards input to the shared `SelectionOverlay`.
-///
-/// Local coordinates equal global AppKit points minus the display origin, since the panel
-/// exactly covers its display.
 final class SelectionView: NSView {
     let display: DisplayInfo
     private unowned let overlay: SelectionOverlay
@@ -30,8 +26,6 @@ final class SelectionView: NSView {
     func localPoint(_ point: CGPoint) -> CGPoint {
         CGPoint(x: point.x - display.frame.minX, y: point.y - display.frame.minY)
     }
-
-    // MARK: - Input
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -62,8 +56,6 @@ final class SelectionView: NSView {
     override func keyDown(with event: NSEvent) {
         if !overlay.handleKey(event) { super.keyDown(with: event) }
     }
-
-    // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
@@ -167,7 +159,6 @@ final class SelectionView: NSView {
     }
 }
 
-/// Small rounded label used for size badges and hints.
 enum OverlayBadge {
     private static let padding = CGSize(width: 8, height: 4)
 
@@ -180,7 +171,6 @@ enum OverlayBadge {
         return CGSize(width: textSize.width + padding.width * 2, height: textSize.height + padding.height * 2)
     }
 
-    /// Draws `text` with its bottom-left at `origin`, nudged inside `bounds`.
     static func draw(_ text: String, at origin: CGPoint, in bounds: CGRect) {
         let size = size(of: text)
         let rect = SelectionMath.clamp(CGRect(origin: origin, size: size), to: bounds.insetBy(dx: 4, dy: 4))

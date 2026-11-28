@@ -1,12 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Smoothing for freehand pencil input.
 public enum PathSmoothing {
-    /// Samples a uniform Catmull-Rom spline through `points`, `samplesPerSegment` points per
-    /// segment. The result starts at the first point and passes exactly through every input
-    /// point; the end points are repeated as their own outer neighbors. Fewer than three
-    /// points are returned unchanged.
     public static func catmullRom(points: [CGPoint], samplesPerSegment: Int = 8) -> [CGPoint] {
         guard points.count > 2, samplesPerSegment > 1 else { return points }
         var result = [points[0]]
@@ -24,14 +19,12 @@ public enum PathSmoothing {
         return result
     }
 
-    /// One span of the spline, from `start` to `end`, shaped by their outer neighbors.
     struct Segment {
         var before: CGPoint
         var start: CGPoint
         var end: CGPoint
         var after: CGPoint
 
-        /// Uniform Catmull-Rom at `fraction` in 0...1.
         func point(at fraction: Double) -> CGPoint {
             let squared = fraction * fraction
             let cubed = squared * fraction

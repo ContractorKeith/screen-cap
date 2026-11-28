@@ -1,23 +1,18 @@
 import CoreGraphics
 import Foundation
 
-/// Bounds for the Resize dialog, so a typo (an extra zero) can't start an allocation the Mac
-/// can't satisfy (#110). 16 384 px per side and 64 MP total: about 256 MB per RGBA bitmap.
 enum ResizeLimits {
     static let maxSide = 16_384
     static let maxPixels = 64_000_000
 
     enum Verdict: Equatable {
-        /// Valid integral pixel size.
         case valid(CGSize)
-        /// Why the size can't be used, for the dialog.
         case invalid(String)
 
         var size: CGSize? { if case let .valid(size) = self { size } else { nil } }
         var message: String? { if case let .invalid(message) = self { message } else { nil } }
     }
 
-    /// Checks typed width and height; nil means the field doesn't hold a number.
     static func validate(width: Double?, height: Double?) -> Verdict {
         guard let width, let height else { return .invalid("Enter a width and height in pixels.") }
         guard width.isFinite, height.isFinite else { return .invalid("Enter a width and height in pixels.") }
@@ -39,7 +34,6 @@ enum ResizeLimits {
         validate(width: Double(size.width), height: Double(size.height))
     }
 
-    /// Parses a typed number ("2940", "2,940", "2940.5"); nil for empty, garbage or non-finite text.
     static func parse(_ text: String, locale: Locale = .current) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
@@ -51,7 +45,6 @@ enum ResizeLimits {
         return value
     }
 
-    /// Integer text for a field, without grouping so it parses back the same.
     static func text(_ value: Double) -> String {
         value.isFinite && abs(value) < 1e15 ? String(Int(value.rounded())) : ""
     }

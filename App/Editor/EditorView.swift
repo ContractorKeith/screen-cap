@@ -2,8 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Editor window content: toolbar on top, canvas in the middle, inspector on the right.
-/// Colors come from system materials, so dark and light mode follow the system.
 struct EditorView: View {
     let controller: EditorWindowController
 
@@ -30,7 +28,6 @@ struct EditorView: View {
     }
 }
 
-/// Wraps the canvas scroll view, which the window controller owns.
 struct CanvasHost: NSViewRepresentable {
     let scrollView: NSScrollView
 
@@ -38,7 +35,6 @@ struct CanvasHost: NSViewRepresentable {
     func updateNSView(_ nsView: NSScrollView, context: Context) {}
 }
 
-/// Tool palette, tool presets and document actions.
 struct EditorToolbar: View {
     let controller: EditorWindowController
     @Bindable var model: EditorDocumentModel
@@ -83,7 +79,6 @@ struct EditorToolbar: View {
         }
     }
 
-    /// Arrow style or text preset, shown when that tool (or such an object) is active.
     @ViewBuilder private var presetPicker: some View {
         if model.tool == .arrow || model.selectionContains({ if case .arrow = $0 { true } else { false } }) {
             Picker("Arrow", selection: arrowBinding) {
@@ -185,7 +180,6 @@ struct EditorToolbar: View {
     }
 }
 
-/// Crop mode bar: aspect presets, custom ratio, cancel and apply.
 struct CropBar: View {
     @Bindable var model: EditorDocumentModel
 

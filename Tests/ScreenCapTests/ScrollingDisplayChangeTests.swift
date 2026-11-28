@@ -4,14 +4,9 @@ import CoreGraphics
 import ScreenCapKit
 import Testing
 
-/// #127: a display change mid-capture ends a scrolling capture cleanly instead of running forever.
 @MainActor
 @Suite("Scrolling capture and display changes")
 struct ScrollingDisplayChangeTests {
-    /// Frames of fresh noise: nothing ever lines up or stays still, like frames taken over stale
-    /// geometry after a resolution change, so auto-scroll never ends on its own. On capture
-    /// `changeAt` it posts the screen-parameter change to `center` (a private center, so other
-    /// suites' observers don't see it).
     private actor NoisePage: ScrollingFrameSource {
         let center: NotificationCenter
         let changeAt: Int?
@@ -33,7 +28,7 @@ struct ScrollingDisplayChangeTests {
                 UInt32.random(in: 0...UInt32.max, using: &random) | 0xff00_0000
             }
             let data = pixels.withUnsafeBytes { Data($0) }
-            // Fixture sizes are always valid. swiftlint:disable force_unwrapping
+            // swiftlint:disable force_unwrapping
             let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                                 bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                 bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
@@ -77,8 +72,6 @@ struct ScrollingDisplayChangeTests {
         return Setup(coordinator: coordinator, controller: controller, sink: sink, page: page)
     }
 
-    // The change arrives on the 6th frame: the capture stops at once, delivers what was stitched,
-    // and the outcome is a failure, so `--quit` exits (1) instead of hanging until Stop.
     @Test func displayChangeStopsTheCaptureAndDeliversWhatWasStitched() async throws {
         let defaults = TemporaryDefaults()
         defer { defaults.remove() }
@@ -97,14 +90,12 @@ struct ScrollingDisplayChangeTests {
         #expect(outcome.exitStatus == 1)
     }
 
-    // Before Start (still selecting) a display change cancels: nothing to keep yet.
     @Test func displayChangeWhileSelectingCancels() async throws {
         let defaults = TemporaryDefaults()
         defer { defaults.remove() }
         let setup = setup(changeAt: nil, defaults: defaults)
         setup.coordinator.scrollingRegion = CGRect(x: 100, y: 100, width: 60, height: 120)
         let task = try #require(setup.coordinator.capture(.scrolling, action: .pin))
-        // Let the controller show its panels and wait for Start.
         while setup.controller.session.phase != .selecting { await Task.yield() }
         setup.controller.displaysChanged()
         await task.value

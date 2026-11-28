@@ -1,8 +1,6 @@
-// Builds DisplayGeometry from the live NSScreen list.
 import AppKit
 
 public extension DisplayGeometry {
-    /// The current display arrangement from `NSScreen.screens`. The first screen is the primary one.
     @MainActor
     static func fromCurrentScreens() -> DisplayGeometry {
         let key = NSDeviceDescriptionKey("NSScreenNumber")

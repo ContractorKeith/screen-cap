@@ -2,7 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Settings ▸ Annotate: default tool, default colors and stroke width, remember last tool, palette.
 struct AnnotateSettingsPane: View {
     @Bindable var settings: AppSettings
     @Bindable var preferences: EditorPreferences = .shared

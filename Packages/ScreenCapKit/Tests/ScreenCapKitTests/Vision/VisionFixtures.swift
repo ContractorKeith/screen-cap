@@ -4,11 +4,9 @@ import CoreImage.CIFilterBuiltins
 import CoreText
 import Foundation
 
-/// Test images generated in code (no binary fixtures).
 enum VisionFixtures {
     static let scale: CGFloat = 2
 
-    /// A white image at 2x with `text` laid out by CoreText in a `pointWidth`-wide column.
     static func paragraph(_ text: String, font: String, size: CGFloat, pointWidth: CGFloat = 520) -> CGImage {
         let attributed = attributedString(text, font: font, size: size)
         let framesetter = CTFramesetterCreateWithAttributedString(attributed)
@@ -24,8 +22,6 @@ enum VisionFixtures {
         }
     }
 
-    /// Separate lines drawn at known positions. Returns the image and each line's vertical
-    /// band in image pixels (top-left origin), so tests can aim a stroke without using Vision.
     static func lines(_ lines: [String], font: String, size: CGFloat, spacing: CGFloat)
         -> (image: CGImage, bands: [ClosedRange<CGFloat>]) {
         let pointSize = CGSize(width: 520, height: spacing * CGFloat(lines.count + 1))
@@ -46,7 +42,6 @@ enum VisionFixtures {
         return (image, bands)
     }
 
-    /// A QR code for `payload` with a white quiet zone, upscaled so Vision reads it easily.
     static func qrCode(_ payload: String) throws -> CGImage {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(payload.utf8)
@@ -75,7 +70,6 @@ enum VisionFixtures {
         return NSAttributedString(string: text, attributes: attributes)
     }
 
-    /// White RGB bitmap at `scale`; drawing happens in points with a bottom-left origin.
     private static func render(pointSize: CGSize, draw: (CGContext) -> Void) -> CGImage {
         let width = Int(ceil(pointSize.width * scale))
         let height = Int(ceil(pointSize.height * scale))
@@ -93,7 +87,6 @@ enum VisionFixtures {
     }
 }
 
-/// Character accuracy = 1 - editDistance / expectedLength.
 enum TextAccuracy {
     static func characterAccuracy(expected: String, actual: String) -> Double {
         let expectedChars = Array(expected)
@@ -118,12 +111,10 @@ enum TextAccuracy {
         return previous[rhs.count]
     }
 
-    /// Collapses whitespace runs to one space (OCR reflows lines, so layout whitespace isn't scored).
     static func collapsingWhitespace(_ text: String) -> String {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// Drops all whitespace (CJK text has no word spaces, so joined lines must not be penalized).
     static func removingWhitespace(_ text: String) -> String {
         String(text.filter { !$0.isWhitespace })
     }

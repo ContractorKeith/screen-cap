@@ -4,7 +4,6 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-// Saving a project with blur or pixelate bakes them into base.png, after a one-time confirmation (#40).
 @Suite("Editor redaction save")
 @MainActor
 struct RedactionSaveTests {
@@ -22,8 +21,6 @@ struct RedactionSaveTests {
     }
 }
 
-// #135: a real bake check on text pixels, not a flat fixture that pixelating can't change.
-// An extension of EditorPrivacyTests so it runs serialized with the other Vision test.
 extension EditorPrivacyTests {
     @Test func savedProjectReopensWithRedactionBaked() async throws {
         let base = try Self.textImage("Secret 4829 1173 payroll")
@@ -37,7 +34,6 @@ extension EditorPrivacyTests {
         defer { try? FileManager.default.removeItem(at: url) }
         try model.saveProject(to: url)
 
-        // base.png on disk: the text pixels are gone, so OCR finds none of it.
         let saved = try ProjectFile.read(from: url)
         #expect(Self.pixels(saved.baseImage, in: rect) != Self.pixels(base, in: rect))
         let text = try await Self.recognized(saved.baseImage)
@@ -46,11 +42,9 @@ extension EditorPrivacyTests {
         let reopened = try EditorDocumentModel.open(url)
         #expect(reopened.document.annotations.map(\.id) == [counter])
         #expect(!ProjectFile.containsRedactions(reopened.document))
-        // The open editor keeps its redaction editable until it's closed.
         #expect(ProjectFile.containsRedactions(model.document))
     }
 
-    /// RGBA bytes of `rect` (top-left origin), drawn into a fixed sRGB context so encodings compare equal.
     static func pixels(_ image: CGImage, in rect: CGRect) -> [UInt8] {
         let width = Int(rect.width), height = Int(rect.height)
         var bytes = [UInt8](repeating: 0, count: width * height * 4)

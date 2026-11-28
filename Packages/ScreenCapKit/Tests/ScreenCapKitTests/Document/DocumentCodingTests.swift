@@ -48,7 +48,6 @@ struct DocumentCodingTests {
                 as? [String: Any]
         )
         json["schemaVersion"] = 2
-        // A newer file may contain kinds we don't know; the version check must win.
         json["annotations"] = [["kind": ["hologram": [:]]]]
         let data = try JSONSerialization.data(withJSONObject: json)
         #expect(throws: ProjectFileError.unsupportedSchemaVersion(found: 2, supported: 1)) {
@@ -69,7 +68,6 @@ struct DocumentCodingTests {
     }
 
     @Test func documentedExampleDecodes() throws {
-        // Keep in sync with the example in docs/file-format.md.
         let root = URL(fileURLWithPath: #filePath)
         let docURL = (0..<6).reduce(root) { url, _ in url.deletingLastPathComponent() }
             .appendingPathComponent("docs/file-format.md")
@@ -92,7 +90,6 @@ struct BackgroundEdgePaddingCodingTests {
         #expect(decoded == background)
         #expect(decoded.resolvedPadding == EffectsInsets(top: 20, left: 30, bottom: 60, right: 30))
 
-        // A file written before edgePadding existed has no key and falls back to `padding`.
         background.edgePadding = nil
         let json = try JSONEncoder().encode(background)
         #expect(String(bytes: json, encoding: .utf8)?.contains("edgePadding") == false)

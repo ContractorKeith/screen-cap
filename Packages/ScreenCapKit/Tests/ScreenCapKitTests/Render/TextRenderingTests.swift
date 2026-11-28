@@ -40,7 +40,6 @@ struct TextRenderingTests {
     }
 
     @Test func textIsUprightAndStartsAtTheTop() throws {
-        // A "T" has a wide bar on top and a narrow stem below.
         let rect = CGRect(x: 10, y: 10, width: 180, height: 180)
         let pixels = try text("T", preset: 1, fontSize: 120, rect: rect)
         var inkRows: [(y: Int, width: Int)] = []

@@ -3,7 +3,6 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// Lowering "Keep captures for" confirms before purging (#101).
 @Suite("Retention change confirmation")
 struct RetentionChangeTests {
     @Test func shorterWindowThatDeletesAsksWithTheCount() {
@@ -42,7 +41,6 @@ struct RetentionChangeTests {
 
         #expect(await store.count(olderThan: 1) == 2)
         #expect(await store.count(olderThan: 7) == 0)
-        // Counting deletes nothing; the purge removes exactly that many.
         #expect(await store.records().count == 3)
         #expect(try await store.purge(olderThan: 1).count == 2)
     }

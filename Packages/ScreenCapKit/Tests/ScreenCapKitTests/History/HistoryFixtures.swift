@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
 
-/// Shared helpers for the History tests.
 enum HistoryFixtures {
     static func image(width: Int, height: Int) -> CGImage {
         let context = CGContext(
@@ -23,8 +22,6 @@ enum HistoryFixtures {
     }
 }
 
-/// A settable clock for retention and ordering tests. Starts at the real time because
-/// rebuilt records take their dates from the files on disk.
 final class TestClock: @unchecked Sendable {
     private let lock = NSLock()
     private var current: Date

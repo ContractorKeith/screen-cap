@@ -44,13 +44,10 @@ struct CropAndZoomTests {
     }
 
     @Test func zoomToFit() {
-        // A 2000×1000 canvas in a 1040×540 viewport with 20 pt margins fits at 0.5.
         #expect(ZoomMath.fit(content: CGSize(width: 2000, height: 1000), in: CGSize(width: 1040, height: 540)) == 0.5)
-        // Small images aren't blown up past the cap.
         #expect(ZoomMath.fit(content: CGSize(width: 100, height: 100), in: CGSize(width: 1000, height: 1000)) == 1)
         #expect(ZoomMath.fit(content: CGSize(width: 100, height: 100), in: CGSize(width: 1000, height: 1000),
                              maxScale: 0.5) == 0.5)
-        // Huge content is clamped to the minimum zoom.
         #expect(ZoomMath.fit(content: CGSize(width: 1_000_000, height: 10), in: CGSize(width: 500, height: 500))
             == ZoomMath.minimum)
     }
@@ -101,7 +98,6 @@ struct EditorModelTests {
         #expect(model.document.annotations.count == 3)
         #expect(model.isDirty)
 
-        // The two moves coalesced into one undo step.
         model.undo()
         #expect(model.document.annotation(withID: arrow)?.kind.bounds.minX == 2)
         model.redo()
@@ -157,7 +153,6 @@ struct EditorModelTests {
 
         model.rotate(clockwise: true)
         #expect(model.snapshot.imageSize == CGSize(width: 30, height: 40))
-        // Clockwise: (x, y) -> (H - y, x) with H = 30.
         #expect(model.document.annotation(withID: id)?.kind.bounds == CGRect(x: 15, y: 5, width: 10, height: 20))
 
         model.flip(horizontal: true)
@@ -197,7 +192,6 @@ struct EditorModelTests {
 
         model.selection = [first]
         model.deleteSelection()
-        // Remaining counter renumbers to 1.
         #expect(model.document.nextCounterNumber == 2)
     }
 }

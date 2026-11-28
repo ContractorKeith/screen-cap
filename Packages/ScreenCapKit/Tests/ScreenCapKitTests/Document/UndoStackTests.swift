@@ -76,7 +76,6 @@ struct UndoStackTests {
 
 @Suite("UndoStack distinct limit")
 struct UndoStackDistinctLimitTests {
-    /// States are (buffer id, edit count); many edits can share one buffer.
     @Test func keepsAtMostLimitDistinctKeys() {
         var stack = UndoStack((buffer: 0, edit: 0))
         for buffer in 1...50 {
@@ -85,7 +84,6 @@ struct UndoStackDistinctLimitTests {
             stack.limitDistinct(3) { $0.buffer }
         }
         #expect(Set(stack.allStates.map(\.buffer)) == [48, 49, 50])
-        // Steps sharing a kept buffer stay undoable; the oldest kept buffer's first step is the floor.
         var undos = 0
         while stack.undo() != nil { undos += 1 }
         #expect(undos == 5)

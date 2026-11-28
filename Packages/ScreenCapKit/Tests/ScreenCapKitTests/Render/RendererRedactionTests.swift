@@ -3,14 +3,11 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-// The default renderer applies the Effects redactions end to end.
-// Serialized: concurrent Vision + Core Image requests deadlock on GitHub's paravirtualized macOS runners.
 @Suite("Renderer redaction", .serialized)
 struct RendererRedactionTests {
     static let text = RedactionTests.text
     static let blurRect = CGRect(x: 10, y: 10, width: 200, height: 80)
     static let pixelateRect = CGRect(x: 220, y: 10, width: 200, height: 80)
-    /// Spotlight keeps x < 640 bright and dims the strip to its right.
     static let spotlightRect = CGRect(x: 0, y: 0, width: 640, height: 100)
 
     static func document(_ kinds: [Annotation.Kind], for image: CGImage) -> Document {
@@ -18,7 +15,6 @@ struct RendererRedactionTests {
                  annotations: kinds.enumerated().map { Annotation(zIndex: $0.offset, kind: $0.element) })
     }
 
-    /// Pixels in `rect` (output pixels) that differ between `lhs` and `rhs`.
     static func changedCount(_ lhs: RenderedPixels, _ rhs: RenderedPixels, in rect: CGRect) -> Int {
         var count = 0
         for y in Int(rect.minY)..<Int(rect.maxY) {
@@ -47,19 +43,16 @@ struct RendererRedactionTests {
         let redacted = RenderedPixels(try Renderer(redaction: EffectsRedactionRenderer(seed: 7))
             .image(for: document, baseImage: image, options: options))
 
-        // Blur and pixelate rewrite most of their rects (white margins can survive a blur).
         for rect in [Self.blurRect, Self.pixelateRect] {
             let area = Self.scaled(rect, scale)
             #expect(Self.changedCount(reference, redacted, in: area) > Int(area.width * area.height) / 4)
         }
-        // Inside the spotlight but outside both redactions: untouched.
         let gaps = [CGRect(x: 0, y: 0, width: 640, height: 10), CGRect(x: 0, y: 90, width: 640, height: 10),
                     CGRect(x: 0, y: 10, width: 10, height: 80), CGRect(x: 210, y: 10, width: 10, height: 80),
                     CGRect(x: 420, y: 10, width: 220, height: 80)]
         for gap in gaps {
             #expect(Self.changedCount(reference, redacted, in: Self.scaled(gap, scale)) == 0)
         }
-        // Outside the spotlight: every pixel dimmed.
         let outside = Self.scaled(CGRect(x: 640, y: 0, width: 120, height: 100), scale)
         #expect(Self.changedCount(reference, redacted, in: outside) == Int(outside.width * outside.height))
         let dimmed = redacted[Int(outside.midX), Int(outside.midY)]
@@ -80,10 +73,7 @@ struct RendererRedactionTests {
         #expect(Redaction.BlurMode(Annotation.BlurMode.smooth) == .smooth)
     }
 
-    // MARK: - PLAN §5.6 through the renderer
-
     @Test func unredactedRenderIsReadable() throws {
-        // Guards the tests below: the render pipeline alone keeps the text readable.
         let image = try EffectsFixtures.textImage(Self.text)
         let rendered = try Renderer().image(for: Self.document([], for: image), baseImage: image)
         #expect(try RedactionTests.leakedWords(in: rendered).count >= 2)

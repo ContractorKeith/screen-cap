@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
 
-/// RGBA8 pixels read back from a CGImage, row 0 at the top.
 struct RenderedPixels: Equatable {
     let width: Int
     let height: Int
@@ -27,7 +26,6 @@ struct RenderedPixels: Equatable {
         var red: Int, green: Int, blue: Int, alpha: Int
         var description: String { "(\(red), \(green), \(blue), \(alpha))" }
 
-        /// True when every channel is within `tolerance` of `color`'s 0...255 value.
         func matches(_ color: RGBAColor, tolerance: Int = 8) -> Bool {
             abs(red - Int(color.red * 255)) <= tolerance && abs(green - Int(color.green * 255)) <= tolerance
                 && abs(blue - Int(color.blue * 255)) <= tolerance && abs(alpha - Int(color.alpha * 255)) <= tolerance
@@ -40,7 +38,6 @@ struct RenderedPixels: Equatable {
                     blue: Int(bytes[index + 2]), alpha: Int(bytes[index + 3]))
     }
 
-    /// RenderedPixels in `rect` that are not white.
     func inkCount(in rect: CGRect) -> Int {
         var count = 0
         for y in Int(rect.minY)..<Int(rect.maxY) {
@@ -57,7 +54,6 @@ enum RenderFixtures {
     static let green = RGBAColor(red: 0, green: 1, blue: 0)
     static let size = 200
 
-    /// A solid image, `size` × `size` unless given.
     static func solidImage(_ color: RGBAColor, width: Int = size, height: Int = size) -> CGImage {
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -68,14 +64,13 @@ enum RenderFixtures {
         return context.makeImage()!
     }
 
-    /// Top half red, bottom half green, so tests can tell if an image is upside down.
     static func twoToneImage() -> CGImage {
         let context = CGContext(
             data: nil, width: 20, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         )!
         context.setFillColor(RGBAColor(red: 1, green: 0, blue: 0).cgColor)
-        context.fill(CGRect(x: 0, y: 10, width: 20, height: 10)) // CG y-up: top half
+        context.fill(CGRect(x: 0, y: 10, width: 20, height: 10))
         context.setFillColor(green.cgColor)
         context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
         return context.makeImage()!
@@ -93,7 +88,6 @@ enum RenderFixtures {
                    kind: kind)
     }
 
-    /// Renders `annotations` on a white 200 × 200 base.
     static func render(_ annotations: [Annotation], layers: [String: CGImage] = [:],
                        renderer: Renderer = Renderer(),
                        options: RenderOptions = RenderOptions()) throws -> RenderedPixels {

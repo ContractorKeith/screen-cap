@@ -1,0 +1,94 @@
+# Architecture decision records
+
+An ADR here records one non-obvious, still-true decision whose reason the code cannot show (a platform constraint, a security or privacy choice, a reverted approach, a bug number), and lists the code it governs. Code carries no comments, so these records hold the reasons; see the `delete-comment` skill (`.agents/skills/delete-comment/SKILL.md`, §3) for how a comment becomes an ADR.
+
+- [0001 Ad-hoc builds keep the default cdhash requirement, so Screen Recording is re-granted after every update](0001-adhoc-requirement-and-screen-recording-regrant.md) — Never pin an ad-hoc requirement to the identifier; users re-grant after each update (#141, #146).
+- [0002 Developer ID signing and notarization stay disabled until there is an Apple Developer account](0002-developer-id-signing-and-notarization-deferred.md) — No Apple Developer account yet: ad-hoc signed, not notarized; the signing YAML is kept here, disabled.
+- [0003 CFBundleVersion is the git commit count, and the marketing version is bumped in two places](0003-release-versioning.md) — Sparkle compares the commit-count build number; bump the marketing version in two places.
+- [0004 Releases are cut from annotated tags whose message is the release notes](0004-release-tag-annotated.md) — The workflow reads release notes from the tag message, so push an annotated tag.
+- [0005 Sparkle updates stay off until a real EdDSA public key is committed](0005-sparkle-off-until-keyed.md) — Sparkle stays disabled while SUPublicEDKey is the placeholder; key setup and appcast steps are here.
+- [0006 Every file in the app bundle is user-writable](0006-bundle-files-user-writable.md) — Read-only SwiftPM resources break quarantine removal and updates (#142).
+- [0007 SwiftPM resource bundles ship in Contents/Resources and Bundle.module is redirected there](0007-resource-bundles-in-contents-resources.md) — codesign forbids the app root, so the bundles live in Resources and Bundle.module is redirected (#92).
+- [0008 CI builds the bundle before running tests and smoke-tests the launch](0008-ci-bundles-before-tests.md) — Bundle and security regression tests need the bundle first; a bad launch must exit 3.
+- [0009 The Makefile adapts to Command Line Tools-only toolchains](0009-makefile-clt-toolchain.md) — Plain `swift test` runs 0 tests on Command Line Tools only; use `make test`.
+- [0010 The Homebrew cask is kept here and copied to the tap](0010-homebrew-cask-copied-to-tap.md) — The tap, not this repo, serves the cask; sha256 is a placeholder until a release.
+- [0011 SDK image and ScreenCaptureKit objects cross tasks through @unchecked Sendable wrappers](0011-unchecked-sendable-capture-types.md) — CGImage and ScreenCaptureKit objects are immutable snapshots, not annotated Sendable.
+- [0012 Captures exclude the app's own windows except the desktop-icon covers, and never keep a stream open](0012-own-windows-excluded-from-captures.md) — Overlays, badge and magnifier stay out of shots; desktop-icon covers stay in.
+- [0013 Desktop icons are hidden with cover windows, not Finder defaults](0013-desktop-icon-covers-not-finder-defaults.md) — Covers draw the wallpaper above Finder's icons, so a crash cannot leave icons hidden.
+- [0014 Global geometry is AppKit points; image pixels and Vision results are converted at the edges](0014-coordinate-spaces.md) — Four coordinate spaces meet in the capture layer; flip once, at the edge.
+- [0015 Window captures with a shadow are captured twice and trimmed symmetric](0015-window-shadow-recapture.md) — ScreenCaptureKit omits the shadow and rescales, so capture twice and trim (#100).
+- [0016 Frozen stills versus live magnifier sampling](0016-frozen-stills-and-live-magnifier.md) — Freeze only when the stills are shown and used (#62, #90).
+- [0017 Displays can change under the selection overlay: it re-lays out and drops stale stills](0017-display-change-during-selection.md) — A resolution or display change drops stale stills and out-of-range selections (#131).
+- [0018 Output scale applies only when a file or the clipboard is written](0018-output-scale-at-write.md) — History, editor, Quick Access and pins keep every pixel; scale only on save and copy.
+- [0019 Typed sizes and size labels never trap](0019-typed-size-limits.md) — Typed ⌘K sizes like inf or 1e309 must not overflow (#85).
+- [0020 Text capture: one request payload, a coordinator-written History record, and barcodes win over OCR text](0020-text-capture-request-record-and-barcode.md) — Every OCR path writes a searchable .text record; a scanned code beats the text (#53, #72).
+- [0021 Text lines come from fast recognition, and blocking Vision work runs off the concurrency pool](0021-vision-text-lines-and-blocking-requests.md) — Fast recognition gives whole lines; Vision blocks, so it runs off the cooperative pool.
+- [0022 Capture HUDs with buttons stay; plain ones are replaced](0022-capture-hud-stacking.md) — A HUD with buttons may be the only recovery path (#78).
+- [0023 Menu bar and activation platform constraints](0023-menu-bar-platform-constraints.md) — Carbon shortcuts, weak NSMenuItem targets, SMAppService and LSUIElement each need a workaround.
+- [0024 Onboarding window placement, first capture and unnotarized hint](0024-onboarding-window-and-hints.md) — Window sizing before centering, closing before capture, and the macOS 15 Gatekeeper hint (#115, #128).
+- [0025 Temp files are tracked in TempFiles and released with their owner or at quit](0025-temp-files-tracked-and-released.md) — Drag-out, share and clipboard files are tracked and removed with their owner (#114).
+- [0026 The URL scheme parser and --region accept plain decimals only, and are strict about keys, values and settings tabs](0026-url-scheme-number-and-key-parsing.md) — Swift's Double accepts hex, exponents and inf; the URL scheme and --region do not (#102, #105).
+- [0027 URL query values are percent-encoded beyond URLComponents' defaults](0027-url-scheme-percent-encoding.md) — `URLComponents` leaves &, = and + literal, which would split a value.
+- [0028 URL-scheme input rules: files skip the parser, regions must fit, errors use a HUD](0028-url-scheme-input-routing.md) — Finder file URLs bypass the parser; regions must fit a display; errors never block (#91).
+- [0029 URL-scheme captures queue behind a running capture and name the right app](0029-url-capture-queue.md) — Scripts queue captures, and the frontmost app is read when the URL arrives (#79).
+- [0030 Launch arguments: --quit exit statuses, and a bad --region with --quit is a usage error, never the overlay](0030-launch-arguments-and-quit.md) — Exit 0/1/2/3 contract for CI smoke tests; a bad --region with --quit never opens the overlay (#119).
+- [0031 Open failures show a HUD, not an app-modal alert (#105)](0031-open-failure-hud.md) — A modal alert from a menu-bar app can hang invisibly (#105).
+- [0032 The document model stays Sendable and free of AppKit](0032-document-model-appkit-free.md) — The model and renderer stay headless-testable and Sendable.
+- [0033 Check schemaVersion first and keep new fields optional](0033-document-format-compatibility.md) — Older builds refuse newer files cleanly; newer builds open older files.
+- [0034 Validate geometry limits before any float-to-integer conversion](0034-geometry-validated-before-integer-conversion.md) — Huge, NaN or infinite values trap on integer conversion; validate at file and render edges.
+- [0035 Array order is creation order; zIndex is drawing order](0035-annotation-ordering-and-editing.md) — Counters follow creation order, so raising a shape must not renumber them.
+- [0036 Project packages are written atomically and layer names are one safe path component](0036-project-package-write-and-layers.md) — Writes go to a temporary item-replacement directory; a layer name is also a file name.
+- [0037 Persisted editor identifiers are never renamed](0037-persisted-editor-identifiers.md) — Bundled background names and EditorTool raw values are file and settings format.
+- [0038 The open panel names the .screencap type explicitly](0038-screencap-package-type-in-open-panel.md) — `swift run` has no registered bundle, so the open panel names the type itself.
+- [0039 The editor routes shortcuts through its own key menu](0039-editor-key-menu.md) — ScreenCap has no main menu; the editor handles its own key equivalents.
+- [0040 performSave is named apart from the saveDocument action (#97)](0040-perform-save-naming.md) — `saveDocument { }` binds the closure to `sender` and never runs it (#97).
+- [0041 The canvas clips to its bounds and checkerboard tiles are clamped (#118)](0041-canvas-clipping.md) — macOS 14 stopped clipping views to bounds by default (#118).
+- [0042 A closed editor window releases its content and caches (#111)](0042-editor-window-teardown.md) — The hosting view and controller form a retain cycle that leaks bitmaps (#111).
+- [0043 Undo history is bounded by distinct base bitmaps, and edits recompute from the original](0043-undo-memory-bounded-by-distinct-bitmaps.md) — Undo keeps at most four base bitmaps; cropping(to:) would pin every earlier image.
+- [0044 Resize is capped at 16 384 px or 64 MP, and image edits carry the pixels-per-point scale](0044-image-resize-limits-and-scale.md) — A typo can request an allocation the Mac cannot satisfy (#110); 2x images must reopen at the same size.
+- [0045 Background presets keep their images outside preferences, keyed by preset UUID](0045-background-preset-images.md) — Presets are keyed by UUID and persisted before they are published.
+- [0046 Auto Balance centers content and shifts against the shadow, fitted to the model's padding and alignment](0046-auto-balance-shadow-compensation.md) — Window shadows pull the layout down; balance without letting the image leave the canvas.
+- [0047 One Renderer draws the canvas and the export, with a pixel-effects hook](0047-single-renderer-and-effects-hook.md) — What you see in the editor is what gets saved, effects included.
+- [0048 Model space is top-left and y-down; Core Graphics and Core Image are y-up](0048-render-coordinate-and-angle-conventions.md) — Core Graphics, CoreText and Core Image are y-up; the model is y-down.
+- [0049 Annotations composite through per-annotation transparency layers, except highlights](0049-annotation-compositing-layers.md) — One transparency layer per annotation, none for highlights, so multiply still works.
+- [0050 Spotlight dims everything outside the union of its shapes by clearing a dim layer](0050-spotlight-union-by-clearing.md) — Per-shape `.clear` punches give a true union; even-odd re-dims overlaps.
+- [0051 Exports carry DPI metadata of 72 x scale](0051-exporter-dpi-metadata.md) — 72 x scale DPI keeps Retina exports at their point size.
+- [0052 Blur and pixelate are destructive, with secure modes that resist recovery](0052-secure-redaction-modes.md) — Plain blur can be read by OCR; the default pixelates, jitters and then blurs (§5.6).
+- [0053 A failed redaction effect blacks out the rect](0053-redaction-fails-closed.md) — If an effect throws, fill black rather than export the secret.
+- [0054 Opaque shapes act as redactions, and saving bakes redactions into base.png so no original pixels remain](0054-redactions-baked-into-base-image.md) — No original pixels survive in base.png; near-opaque bars bake solid (#74, #99, #40).
+- [0055 With Quick Access off, the coordinator turns the overlay action into a save, not the controller](0055-quick-access-show-after-capture-routing.md) — With Quick Access off, the coordinator saves and shows the failure HUD (#75).
+- [0056 Quick Access saves a capture once, even when saves overlap](0056-quick-access-single-save.md) — Double-click, swipe and Reveal must not write `X 2.png` (#78).
+- [0057 Quick Access Delete asks first for a capture that was never saved](0057-quick-access-delete-confirmation.md) — Delete removes the only copy of an unsaved capture; Return must not confirm (#147).
+- [0058 Quick Access drag-out carries a real file and PNG data at the output scale, and cleans up its temp copies](0058-quick-access-drag-out-copies.md) — Drop targets want files or image data, at the output scale (#87, #114).
+- [0059 The Quick Access panel takes keyboard focus only when asked, without activating the app](0059-quick-access-keyboard-focus.md) — Clicks and new captures must not steal focus from the user's app (#129).
+- [0060 Quick Access shows a capped stack and counts the rest in a "+N" badge](0060-quick-access-overflow-badge.md) — A stack cap keeps panels on screen (#116).
+- [0061 A Quick Access swipe commits only when the fingers end it normally past the threshold](0061-quick-access-swipe-commit-rules.md) — Cancelled gestures and momentum never commit (#88).
+- [0062 A capture History could not store is kept until saved: the panel never auto-closes and quit asks first](0062-quick-access-only-copy-protection.md) — When History cannot store a capture, the panel is the only copy (#113, #73, #103).
+- [0063 Panels open at quit are recorded as closed, blocking from a plain thread, so Restore Recently Closed finds them](0063-quick-access-quit-marks-closed.md) — `applicationWillTerminate` cannot await; block from a plain thread (#103).
+- [0064 Auto-scroll grabs a frame first, then posts exactly one step per frame, at most half the region](0064-scrolling-frame-before-each-step.md) — Capture first, then scroll; steps at most half the region (#98).
+- [0065 A scrolling capture ends only on evidence: settled frames, noise-tolerant comparison, a confirming probe](0065-scrolling-end-needs-evidence.md) — Ends on changed-or-not frames plus a probe, never on the stitcher's guess (#98, #126).
+- [0066 Scrolling alignment never guesses: ties resolve by evidence, and unplaceable frames get a seam](0066-scrolling-frame-alignment-by-evidence.md) — Repetitive Terminal output makes offsets ambiguous; mark a seam instead (#44, #45, #70, #71, #112, #126).
+- [0067 Line matching during auto-scroll tolerates screen dither and ignores the scroll bar](0067-scrolling-line-matching-tolerates-dither.md) — Screen-fixed dither and the scroll-bar knob defeat exact hashes (#112, #126).
+- [0068 A display change mid-capture ends a scrolling capture and keeps what was stitched](0068-scrolling-display-change-ends-capture.md) — Stale geometry never lines up, so auto-scroll would never end (#127).
+- [0069 Esc stops a scrolling capture through a global and a local key monitor](0069-scrolling-escape-monitors.md) — Focus stays on the scrolled app, so Esc needs two monitors.
+- [0070 A failed frame capture does not discard what was already stitched](0070-scrolling-failure-keeps-stitched.md) — Permission or display loss mid-capture still delivers the stitched image (#76).
+- [0071 Scrolling capture panels never take focus and never appear in captures](0071-scrolling-panels-non-activating.md) — Panels must not activate the app or appear in the capture.
+- [0072 A scrolling-capture request that cannot run is dropped, not queued](0072-scrolling-region-request-drop.md) — Pending --region or URL overrides must not leak into the next hotkey capture.
+- [0073 The history index is kept in memory and rebuilt from disk when corrupt](0073-history-index-recovery.md) — A truncated or hand-edited index.json must not lose captures.
+- [0074 History removal failures stay indexed and are reported, so a capture is never half-deleted](0074-history-removal-failures-stay-indexed.md) — Delete the file and the index entry together, or neither; report partial failures (#86, #101, #113).
+- [0075 Shortening the retention setting asks before deleting captures (#101)](0075-history-retention-change-confirmation.md) — Shortening retention deletes captures at once, so ask first (#101).
+- [0076 Restore does not touch the history store](0076-history-restore-defers-to-quick-access.md) — Restore marks panels open only once shown, so a failed restore stays recoverable.
+- [0077 Very tall or wide captures get a cropped thumbnail showing only the start (#133)](0077-history-thumbnail-crop-for-long-captures.md) — A fitted scrolling-capture thumbnail is an unreadable sliver (#133).
+- [0078 Copy and export report the real outcome (#78)](0078-copy-and-export-report-real-outcome.md) — Never claim "Copied" on failure; never damage an existing export destination.
+- [0079 CaptureKind is an open string and the app spells it HistoryKind](0079-capture-kind-open-string.md) — Older builds must decode histories written by newer ones.
+- [0080 Persisted setting names are part of the contract, and Reset All Settings has fixed exceptions](0080-settings-persisted-names-and-reset.md) — Key and raw-value names are persisted or public; Reset leaves retention alone (#125, #80).
+- [0081 Settings is a sidebar window sized by the window, kept on screen](0081-settings-window-sizing.md) — Ten tabs need a sidebar; the window owns its size and stays on screen (#104, #115).
+- [0082 Default global shortcuts use ⌃⇧ so they never clash with the macOS screenshot shortcuts](0082-default-shortcut-modifiers.md) — macOS owns ⇧⌘3-6, so every default is ⌃⇧ plus a key.
+- [0083 Filename templates render in a single pass and truncate by UTF-8 bytes at grapheme boundaries](0083-filename-template-single-pass-and-limits.md) — A window titled `{date}` must not expand; APFS limits 255 bytes (#58).
+- [0084 Saves claim their file name with an exclusive create (O_EXCL) before writing (#48)](0084-filename-reserved-with-o-excl.md) — Two concurrent saves must never pick the same name (#48).
+- [0085 VoiceOver labels live in A11y, are never SF Symbol names, and are set explicitly where SwiftUI leaves a gap](0085-voiceover-labels-in-a11y.md) — Icon-only controls must not read SF Symbol names aloud (#117, #132, #147).
+- [0086 Suites that run Vision and Core Image requests are serialized](0086-vision-and-core-image-suites-serialized.md) — Concurrent Vision and Core Image requests deadlock on the macOS runners.
+- [0087 OCR test thresholds allow for per-OS Vision differences](0087-vision-ocr-test-thresholds.md) — Vision's model differs by macOS version, so the code case uses a lower threshold.
+- [0088 Tests use a path-named UserDefaults suite in a temporary folder](0088-temporary-defaults-path-suite.md) — Named suites leave plists in ~/Library/Preferences (#120).
+- [0089 Slow end-to-end suites form a separate nightly and release tier](0089-slow-test-tier.md) — Slow suites are named ...SlowTests and run nightly and before release (#140).
+- [0090 Quick Access tests isolate their folders and panels](0090-quick-access-test-isolation.md) — Shared folders and unclosed panels make parallel Quick Access suites flaky.

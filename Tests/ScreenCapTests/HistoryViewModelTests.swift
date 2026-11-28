@@ -90,7 +90,6 @@ struct HistoryViewModelTests {
         model.selection = [kept.id]
         #expect(model.canRestore)
         #expect(model.restorable([kept.id, old.id]).map(\.id) == [kept.id])
-        // Quick Access clears closedAt only after the panel is shown (#41).
         #expect(await store.recentlyClosed().map(\.id) == [kept.id])
         try await store.restore(id: kept.id)
         await model.reload()
@@ -104,7 +103,6 @@ struct HistoryViewModelTests {
         #expect(model.selection.isEmpty)
     }
 
-    /// Mutable clock for the store; the first record is created 40 days before `now`.
     final class Clock: @unchecked Sendable {
         var now = Date(timeIntervalSince1970: 1_800_000_000 - 40 * 86_400)
     }
