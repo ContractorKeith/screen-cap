@@ -12,7 +12,7 @@ struct OverlaySources: Equatable {
     let freezes: Bool
     let magnifier: MagnifierSource
 
-    init(kind: CaptureKind, freezeScreen: Bool, showMagnifier: Bool) {
+    init(kind: CaptureMode, freezeScreen: Bool, showMagnifier: Bool) {
         freezes = freezeScreen && kind != .selfTimer
         magnifier = showMagnifier ? (freezes ? .frozenStill : .live) : .off
     }

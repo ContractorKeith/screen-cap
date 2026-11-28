@@ -70,18 +70,18 @@ struct CaptureLogicTests {
     }
 
     @Test func everyKindRawValueRoundTrips() {
-        for kind in CaptureKind.allCases {
-            #expect(CaptureKind(rawValue: kind.rawValue) == kind)
+        for kind in CaptureMode.allCases {
+            #expect(CaptureMode(rawValue: kind.rawValue) == kind)
         }
-        #expect(CaptureKind.previousArea.rawValue == "previousArea")
+        #expect(CaptureMode.previousArea.rawValue == "previousArea")
     }
 
     @Test func kindsMapToSettingsAndFilenameTokens() {
-        #expect(CaptureKind.window.shortcut == .window)
-        #expect(CaptureKind.allInOne.shortcut == .area)
-        #expect(CaptureKind.selfTimer.shortcut == .selfTimer)
-        #expect(CaptureKind.fullscreen.filenameKind == .fullscreen)
-        #expect(CaptureKind.previousArea.filenameKind == .area)
+        #expect(CaptureMode.window.shortcut == .window)
+        #expect(CaptureMode.allInOne.shortcut == .area)
+        #expect(CaptureMode.selfTimer.shortcut == .selfTimer)
+        #expect(CaptureMode.fullscreen.filenameKind == .fullscreen)
+        #expect(CaptureMode.previousArea.filenameKind == .area)
         for kind in FilenameTemplate.Kind.allCases {
             #expect(["area", "window", "fullscreen", "scrolling"].contains(kind.rawValue))
         }

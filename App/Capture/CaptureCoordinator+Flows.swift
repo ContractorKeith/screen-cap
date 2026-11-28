@@ -2,7 +2,7 @@ import AppKit
 import ScreenCapKit
 
 extension CaptureCoordinator {
-    func run(_ kind: CaptureKind, action: AfterCaptureAction?, app: FrontApp?) async throws {
+    func run(_ kind: CaptureMode, action: AfterCaptureAction?, app: FrontApp?) async throws {
         let geometry = DisplayGeometry.fromCurrentScreens()
         let windows = (try? await source.shareableWindows()) ?? []
         let context = frontContext(windows: windows, app: app)
@@ -28,7 +28,7 @@ extension CaptureCoordinator {
         }
     }
 
-    func run(_ kind: CaptureKind, rect: CGRect, action: AfterCaptureAction?, app: FrontApp?) async throws {
+    func run(_ kind: CaptureMode, rect: CGRect, action: AfterCaptureAction?, app: FrontApp?) async throws {
         let geometry = DisplayGeometry.fromCurrentScreens()
         let windows = (try? await source.shareableWindows()) ?? []
         let flow = Flow(kind: kind, geometry: geometry, context: frontContext(windows: windows, app: app),
@@ -75,13 +75,13 @@ extension CaptureCoordinator {
     }
 
     struct Flow {
-        let kind: CaptureKind
+        let kind: CaptureMode
         let geometry: DisplayGeometry
         let context: FilenameTemplate.Context
         let action: AfterCaptureAction?
     }
 
-    private func deliver(_ image: CapturedImage, _ flow: Flow, as kind: CaptureKind? = nil,
+    private func deliver(_ image: CapturedImage, _ flow: Flow, as kind: CaptureMode? = nil,
                          context: FilenameTemplate.Context? = nil) async {
         await deliver(image, kind: kind ?? flow.kind, context: context ?? flow.context, action: flow.action)
     }

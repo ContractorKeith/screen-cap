@@ -4,7 +4,7 @@ import ScreenCapKit
 enum LaunchStart: Equatable {
     case none
     case refused(CaptureOutcome)
-    case capture(CaptureKind)
+    case capture(CaptureMode)
 }
 
 extension LaunchArguments {

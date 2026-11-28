@@ -81,12 +81,12 @@ final class QuickAccessItem {
 
     static func result(from record: CaptureRecord, image: CGImage) -> CaptureResult {
         result(image: image, scale: CGFloat(max(record.scale, 1)),
-               kind: CaptureKind(rawValue: record.kind.rawValue) ?? .area,
+               kind: CaptureMode(rawValue: record.kind.rawValue) ?? .area,
                context: FilenameTemplate.Context(app: record.appName, window: record.windowTitle),
                recordID: record.id)
     }
 
-    static func result(image: CGImage, scale: CGFloat, kind: CaptureKind, context: FilenameTemplate.Context,
+    static func result(image: CGImage, scale: CGFloat, kind: CaptureMode, context: FilenameTemplate.Context,
                        recordID: UUID?) -> CaptureResult {
         let points = CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
         var context = context

@@ -18,7 +18,7 @@ extension KeyboardShortcuts.Name {
 @MainActor
 enum ShortcutCatalog {
     enum Command: Equatable {
-        case capture(CaptureKind)
+        case capture(CaptureMode)
         case openHistory
         case toggleOverlays
         case focusQuickAccess
@@ -44,7 +44,7 @@ enum ShortcutCatalog {
         Entry(name: .focusQuickAccess, title: "Focus Quick Access", command: .focusQuickAccess)
     ]
 
-    static func name(for kind: CaptureKind) -> KeyboardShortcuts.Name? {
+    static func name(for kind: CaptureMode) -> KeyboardShortcuts.Name? {
         all.first { $0.command == .capture(kind) }?.name
     }
 

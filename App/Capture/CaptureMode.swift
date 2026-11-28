@@ -1,7 +1,7 @@
 import Foundation
 import ScreenCapKit
 
-enum CaptureKind: String, CaseIterable, Sendable {
+enum CaptureMode: String, CaseIterable, Sendable {
     case area, window, fullscreen, previousArea, selfTimer, allInOne, scrolling, text
 
     var shortcut: CaptureShortcut {

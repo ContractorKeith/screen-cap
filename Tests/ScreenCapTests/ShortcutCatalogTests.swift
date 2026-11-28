@@ -26,8 +26,8 @@ struct ShortcutCatalogTests {
         #expect(Set(defaults).isDisjoint(with: ShortcutCatalog.systemShortcuts))
     }
 
-    @Test func everyCaptureKindExceptNoneHasAShortcut() {
-        for kind in CaptureKind.allCases {
+    @Test func everyCaptureModeHasAShortcut() {
+        for kind in CaptureMode.allCases {
             #expect(ShortcutCatalog.name(for: kind) != nil, "\(kind) has no shortcut")
         }
     }
