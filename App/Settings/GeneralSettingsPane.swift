@@ -2,7 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Save folder and after-capture actions. File and capture options live in Screenshots.
 struct GeneralSettingsPane: View {
     @Bindable var settings: AppSettings
 

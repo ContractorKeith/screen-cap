@@ -2,9 +2,7 @@ import AppKit
 import ScreenCapKit
 @preconcurrency import Sparkle
 
-/// Reads the Sparkle keys from Info.plist. Pure, so the "skip when unconfigured" rule is testable.
 struct UpdaterConfiguration: Equatable {
-    /// Committed in Info.plist until a real key is generated with Sparkle's `generate_keys`.
     static let placeholderKey = "REPLACE_WITH_SUPublicEDKey_FROM_generate_keys"
     static let releasesURL = ScreenCapKit.repositoryURL.appendingPathComponent("releases")
 
@@ -16,15 +14,12 @@ struct UpdaterConfiguration: Equatable {
         publicKey = info["SUPublicEDKey"] as? String
     }
 
-    /// Sparkle refuses unsigned updates, so it only runs with a feed and a real EdDSA public key.
     var isEnabled: Bool {
         guard feedURL != nil, let key = publicKey?.trimmingCharacters(in: .whitespaces) else { return false }
         return !key.isEmpty && key != Self.placeholderKey
     }
 }
 
-/// Owns Sparkle. When the bundle has no real update key (dev builds, placeholder in Info.plist),
-/// Sparkle never starts and "Check for Updates…" opens the GitHub releases page instead.
 @MainActor
 final class UpdaterController {
     let configuration: UpdaterConfiguration
@@ -42,7 +37,6 @@ final class UpdaterController {
 
     var isEnabled: Bool { sparkle != nil }
 
-    /// Background checks; Sparkle persists this in UserDefaults (`SUEnableAutomaticChecks`).
     var automaticallyChecksForUpdates: Bool {
         get { sparkle?.updater.automaticallyChecksForUpdates ?? false }
         set { sparkle?.updater.automaticallyChecksForUpdates = newValue }

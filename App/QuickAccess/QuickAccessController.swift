@@ -1,27 +1,18 @@
 import AppKit
 import ScreenCapKit
 
-/// Quick Access overlay (PLAN §3.2): a stack of floating thumbnails in a screen corner.
-///
-/// Receives `.overlay` captures from the sink router. Close marks the history record closed so
-/// Restore Recently Closed can bring it back; Delete removes it from history.
 @MainActor
 final class QuickAccessController: CaptureSink {
     let settings: AppSettings
     let output: CaptureOutput
     let history: HistoryStore?
     var askDelete: @MainActor () -> Bool
-    /// For handing captures to the editor and pin features once they're installed.
     weak var router: CaptureSinkRouter?
-    /// Newest first.
     private(set) var items: [QuickAccessItem] = []
     private var screen: NSScreen?
     private var ticker: Timer?
-    /// Coalesces concurrent saves of one capture (+Commands).
     let saveGate = QuickAccessSaveGate<QuickAccessSaveKey>()
-    /// Drag-out copies; each panel's are removed when it goes (#114).
     let temp: TempFiles
-    /// "+N" for panels past the cap (#116); made on first use.
     private var badge: QuickAccessBadge?
 
     init(settings: AppSettings, output: CaptureOutput, history: HistoryStore?, router: CaptureSinkRouter?,
@@ -42,19 +33,15 @@ final class QuickAccessController: CaptureSink {
         }
     }
 
-    /// Always shows the panel. "Show after capture" off is handled upstream: the coordinator turns
-    /// `.overlay` into `.save`, which surfaces its own failures (#75, #105).
     func deliver(_ result: CaptureResult, action: AfterCaptureAction) async {
         show(result)
     }
 
-    /// Adds a panel for `result` nearest the corner and slides it in.
     func show(_ result: CaptureResult) {
         if QuickAccessVisibility.isHidden { setHidden(false) }
         let options = settings.quickAccess
         let size = QuickAccessLayout.panelSize(imageSize: result.image.pixelSize, size: options.size)
         let panel = QuickAccessPanel(image: result.image.cgImage, size: size)
-        // A capture History couldn't store never closes on its own (#113).
         let seconds = result.historyWriteFailed ? nil : options.autoCloseSeconds
         let item = QuickAccessItem(result: result, panel: panel, timer: AutoCloseTimer(seconds: seconds, now: Date()))
         wire(item)
@@ -66,8 +53,6 @@ final class QuickAccessController: CaptureSink {
         prepareDrag(for: item)
     }
 
-    /// Writes the drag-out copy in the background and tracks it under the panel. A panel that
-    /// closed meanwhile (task cancelled) has its copy removed at once (#114).
     private func prepareDrag(for item: QuickAccessItem) {
         let saveOptions = settings.saveOptions
         let result = item.result
@@ -87,10 +72,8 @@ final class QuickAccessController: CaptureSink {
         }
     }
 
-    /// History records of the panels on screen, newest first (the quit path marks them closed, #103).
     var openRecordIDs: [UUID] { items.compactMap(\.result.historyRecordID) }
 
-    /// Removes a panel and closes the gap. `markClosed` records it for Restore Recently Closed.
     func remove(_ item: QuickAccessItem, markClosed: Bool) {
         guard let index = items.firstIndex(where: { $0 === item }) else { return }
         items.remove(at: index)
@@ -112,10 +95,6 @@ final class QuickAccessController: CaptureSink {
         if items.isEmpty { stopTicker() }
     }
 
-    // MARK: - Layout
-
-    /// Puts the newest panels (up to the cap) at their stack positions, inside the screen's
-    /// visible frame; older ones wait behind the "+N" badge (#116). `entering` slides in.
     func layout(entering: QuickAccessItem? = nil) {
         if let current = screen, !NSScreen.screens.contains(current) { screen = targetScreen() }
         guard let visible = (screen ?? targetScreen())?.visibleFrame else { return }
@@ -177,11 +156,8 @@ final class QuickAccessController: CaptureSink {
         }
     }
 
-    // MARK: - Hide, restore, auto-close
-
     func toggleHidden() { setHidden(!QuickAccessVisibility.isHidden) }
 
-    /// Hides or shows every panel; timers pause while hidden.
     func setHidden(_ hidden: Bool) {
         QuickAccessVisibility.isHidden = hidden
         let now = Date()
@@ -202,7 +178,6 @@ final class QuickAccessController: CaptureSink {
         }
     }
 
-    /// Re-shows the most recently closed capture from history.
     func restoreRecentlyClosed() {
         guard let history else { return }
         Task {
@@ -214,8 +189,6 @@ final class QuickAccessController: CaptureSink {
         }
     }
 
-    /// Shows a file or history record (URL scheme, History → Restore). The record only leaves
-    /// Restore Recently Closed once its panel is actually on screen.
     func showRequested(url: URL?, recordID: UUID?) {
         Task {
             guard let result = await QuickAccessSource.result(url: url, recordID: recordID, history: history) else {
@@ -260,7 +233,6 @@ final class QuickAccessController: CaptureSink {
     private func observe(_ name: Notification.Name,
                          _ handler: @escaping @MainActor (QuickAccessController, [AnyHashable: Any]?) -> Void) {
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
-            // userInfo isn't Sendable; the queue is main, so it never leaves this thread.
             nonisolated(unsafe) let info = note.userInfo
             MainActor.assumeIsolated {
                 guard let self else { return }

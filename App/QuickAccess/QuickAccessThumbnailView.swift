@@ -1,20 +1,15 @@
 import AppKit
 
-/// What a drag out of the thumbnail carries: a real file (Finder, Mail, Slack, browser uploads)
-/// plus PNG data for apps that only take image data.
 struct QuickAccessDragContents {
     var fileURL: URL?
     var pngData: Data?
 }
 
-/// The capture image. Shows the toolbar on hover, starts drags, and reports two-finger swipes.
 final class QuickAccessThumbnailView: NSView, NSDraggingSource {
     var onHover: ((Bool) -> Void)?
     var onDoubleClick: (() -> Void)?
-    /// Finger travel so far in the current swipe, for the panel to follow.
     var onSwipeChanged: ((CGFloat) -> Void)?
     var onSwipeEnded: ((SwipeTracker) -> Void)?
-    /// The system cancelled the swipe: put the panel back, commit nothing.
     var onSwipeCancelled: (() -> Void)?
     var dragContents: (() -> QuickAccessDragContents)?
     let toolbar = QuickAccessToolbarView()
@@ -22,7 +17,6 @@ final class QuickAccessThumbnailView: NSView, NSDraggingSource {
     private let image: CGImage
     private var mouseDownPoint: NSPoint?
     private var isHovered = false
-    /// Keyboard focus (#129): a focus ring and the toolbar stay up while the panel is key.
     var isFocused = false {
         didSet {
             layer?.borderWidth = isFocused ? 3 : 1
@@ -56,8 +50,6 @@ final class QuickAccessThumbnailView: NSView, NSDraggingSource {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    // MARK: - Hover
-
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
@@ -81,8 +73,6 @@ final class QuickAccessThumbnailView: NSView, NSDraggingSource {
             toolbar.animator().alphaValue = isHovered || isFocused ? 1 : 0
         }
     }
-
-    // MARK: - Click and drag
 
     override func mouseDown(with event: NSEvent) {
         mouseDownPoint = event.locationInWindow
@@ -115,8 +105,6 @@ final class QuickAccessThumbnailView: NSView, NSDraggingSource {
                          sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         .copy
     }
-
-    // MARK: - Swipe
 
     override func scrollWheel(with event: NSEvent) {
         let inverted = event.isDirectionInvertedFromDevice

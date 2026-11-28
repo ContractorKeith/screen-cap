@@ -2,8 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Which tab is showing. Remembered across launches ("last-used tab" for `open-settings`).
-/// Typed, so only a real tab can be selected or persisted; an unknown stored value opens General.
 @MainActor
 @Observable
 final class SettingsNavigation {
@@ -19,9 +17,6 @@ final class SettingsNavigation {
     }
 }
 
-/// Settings panes (PLAN §3.4) as a sidebar list beside the selected pane: ten tabs don't fit a
-/// tab row without truncating their titles (#104). A new pane needs an `AutomationCommand.SettingsTab`
-/// case (its URL spelling for `screencap://open-settings?tab=`), a `title`/`symbol` and a `pane` case.
 struct SettingsView: View {
     let settings: AppSettings
     let history: HistoryStore?
@@ -29,11 +24,8 @@ struct SettingsView: View {
     @Bindable var navigation: SettingsNavigation
 
     static let sidebarWidth: CGFloat = 180
-    /// Panes are laid out for this size; the width is what the shortcut recorders and popups need.
     static let paneSize = CGSize(width: 660, height: 580)
-    /// Shortest the window gets on a small screen; the panes scroll below their full height (#115).
     static let minPaneHeight: CGFloat = 360
-    /// Sidebar, divider and pane at full height.
     static var contentSize: CGSize { CGSize(width: sidebarWidth + 1 + paneSize.width, height: paneSize.height) }
 
     var body: some View {
@@ -51,7 +43,6 @@ struct SettingsView: View {
         .frame(minHeight: Self.minPaneHeight, idealHeight: Self.paneSize.height, maxHeight: Self.paneSize.height)
     }
 
-    /// List selection is optional; clicking empty sidebar space mustn't clear the tab.
     private var selection: Binding<AutomationCommand.SettingsTab?> {
         Binding(get: { navigation.tab }, set: { if let tab = $0 { navigation.tab = tab } })
     }
@@ -74,7 +65,6 @@ struct SettingsView: View {
 }
 
 extension AutomationCommand.SettingsTab {
-    /// Sidebar title.
     var title: String {
         switch self {
         case .general: "General"
@@ -90,7 +80,6 @@ extension AutomationCommand.SettingsTab {
         }
     }
 
-    /// SF Symbol shown beside the title.
     var symbol: String {
         switch self {
         case .general: "gearshape"
@@ -111,7 +100,6 @@ extension AutomationCommand.SettingsTab {
 final class SettingsWindowController {
     private let settings: AppSettings
     private let updater: UpdaterController
-    /// Set in `AppDelegate.installFeatures()` before the window is first shown.
     var history: HistoryStore?
     let navigation = SettingsNavigation()
     private var window: NSWindow?
@@ -123,9 +111,6 @@ final class SettingsWindowController {
 
     static let autosaveName = "ScreenCapSettingsWindow"
 
-    /// Shows Settings, switching to `tab` when given (otherwise the last-used tab). Opens at full
-    /// size when it fits, shorter (panes scroll) when it doesn't, always inside the screen's
-    /// visible frame at the remembered position (#115).
     func show(tab: AutomationCommand.SettingsTab? = nil) {
         if let tab { navigation.tab = tab }
         if let window {
@@ -133,7 +118,6 @@ final class SettingsWindowController {
         } else {
             let view = SettingsView(settings: settings, history: history, updater: updater, navigation: navigation)
             let hosting = NSHostingController(rootView: view)
-            // The window, not SwiftUI, owns the size: fixed width, height between min and full.
             hosting.sizingOptions = []
             let newWindow = NSWindow(contentViewController: hosting)
             newWindow.title = "ScreenCap Settings"

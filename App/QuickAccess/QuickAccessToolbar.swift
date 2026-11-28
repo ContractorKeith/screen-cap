@@ -1,6 +1,5 @@
 import AppKit
 
-/// Buttons on a Quick Access panel.
 enum QuickAccessCommand: CaseIterable {
     case copy, save, annotate, pin, ocr, reveal, close, delete
 
@@ -31,14 +30,10 @@ enum QuickAccessCommand: CaseIterable {
     }
 }
 
-/// A button that works on the first click in a panel that never becomes key.
 final class QuickAccessButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// Hover overlay: Close and Delete in the top corners, Copy and Save in the middle,
-/// Annotate, Pin, OCR and Reveal along the bottom. Clicks between buttons fall through to
-/// the thumbnail so a drag can start anywhere.
 final class QuickAccessToolbarView: NSView {
     var onCommand: ((QuickAccessCommand) -> Void)?
 
@@ -71,7 +66,6 @@ final class QuickAccessToolbarView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// Dims the thumbnail so the buttons stay readable on any capture.
     override func draw(_ dirtyRect: NSRect) {
         NSColor.black.withAlphaComponent(0.45).setFill()
         dirtyRect.fill(using: .sourceOver)
@@ -120,7 +114,6 @@ final class QuickAccessToolbarView: NSView {
         return button
     }
 
-    /// Turns one command's button on or off (Save while a save is running).
     func setEnabled(_ enabled: Bool, for command: QuickAccessCommand) {
         let tag = QuickAccessCommand.allCases.firstIndex(of: command) ?? 0
         for case let button as NSButton in allSubviews where button.tag == tag && button.action == #selector(fire(_:)) {

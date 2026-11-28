@@ -1,26 +1,18 @@
 import CoreGraphics
 import ScreenCapKit
 
-/// What a finished two-finger swipe on a panel does.
 enum SwipeAction: Equatable {
-    /// Swiped away from the side edge the stack docks against.
     case dismiss
-    /// Swiped toward that edge.
     case save
 }
 
-/// Turns trackpad scroll deltas into a swipe decision. Pure, so it is unit-tested.
 enum SwipeClassifier {
-    /// Horizontal finger travel, in points, needed before a swipe counts.
     static let threshold: CGFloat = 60
 
-    /// Physical finger movement (+ = right / up) from a scroll event's delta.
-    /// With natural scrolling the delta already follows the fingers; otherwise it is reversed.
     static func fingerDelta(_ scrollingDelta: CGFloat, invertedFromDevice: Bool) -> CGFloat {
         invertedFromDevice ? scrollingDelta : -scrollingDelta
     }
 
-    /// The action for a completed swipe, or nil if it was too short or mostly vertical.
     static func action(fingerDX: CGFloat, fingerDY: CGFloat, corner: ScreenCorner,
                        threshold: CGFloat = threshold) -> SwipeAction? {
         guard abs(fingerDX) >= threshold, abs(fingerDX) > abs(fingerDY) else { return nil }
@@ -29,7 +21,6 @@ enum SwipeClassifier {
     }
 }
 
-/// Accumulates one scroll gesture between its `began` and `ended` phases.
 struct SwipeTracker: Equatable {
     private(set) var dx: CGFloat = 0
     private(set) var dy: CGFloat = 0
@@ -44,11 +35,7 @@ struct SwipeTracker: Equatable {
     }
 }
 
-/// Turns one scroll event's phases into swipe steps (#88). Only a gesture that ends normally
-/// (`.ended`) is handed on for a decision; a cancelled one is discarded so the panel snaps back.
-/// Momentum events (after the fingers lift) and plain mouse wheels never move or commit.
 struct SwipeGesture {
-    /// The parts of an `NSEvent` the gesture reads, so tests can feed synthetic sequences.
     struct Phase: OptionSet {
         let rawValue: Int
         static let began = Phase(rawValue: 1 << 0)
@@ -59,18 +46,13 @@ struct SwipeGesture {
     }
 
     enum Step: Equatable {
-        /// Finger travel so far, for the panel to follow.
         case moved(CGFloat)
-        /// Finished normally; the tracker decides save, dismiss or nothing.
         case ended(SwipeTracker)
-        /// Cancelled by the system: restore the panel, do nothing else.
         case cancelled
     }
 
     private var tracker: SwipeTracker?
 
-    /// Feeds one event. `phase` empty = not a gesture (mouse wheel); `isMomentum` = momentum phase.
-    /// Deltas are finger movement (already corrected for natural scrolling).
     mutating func handle(phase: Phase, isMomentum: Bool, dx: CGFloat, dy: CGFloat) -> [Step] {
         guard !isMomentum, !phase.isEmpty else { return [] }
         var steps: [Step] = []

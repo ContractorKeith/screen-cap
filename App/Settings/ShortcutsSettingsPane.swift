@@ -1,7 +1,6 @@
 @preconcurrency import KeyboardShortcuts
 import SwiftUI
 
-/// One recorder per global shortcut.
 struct ShortcutsSettingsPane: View {
     var body: some View {
         Form {

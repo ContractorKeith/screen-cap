@@ -1,7 +1,5 @@
 import AppKit
 
-/// "+N" pill shown when more Quick Access panels are open than fit on screen (#116).
-/// The hidden panels come back, newest first, as visible ones close.
 final class QuickAccessBadge: NSPanel {
     private let label = NSTextField(labelWithString: "")
 

@@ -1,7 +1,5 @@
 @preconcurrency import KeyboardShortcuts
 
-// Global shortcut names and defaults. Defaults use ⌃⇧ plus a key so they never clash
-// with macOS's own ⇧⌘3/4/5 (PLAN §9). Users rebind them in Settings → Shortcuts.
 @MainActor
 extension KeyboardShortcuts.Name {
     static let captureArea = Self("captureArea", default: .init(.four, modifiers: [.control, .shift]))
@@ -17,10 +15,8 @@ extension KeyboardShortcuts.Name {
     static let focusQuickAccess = Self("focusQuickAccess", default: .init(.q, modifiers: [.control, .shift]))
 }
 
-/// Every global shortcut with its title, in the order Settings shows them.
 @MainActor
 enum ShortcutCatalog {
-    /// What a shortcut does when pressed.
     enum Command: Equatable {
         case capture(CaptureKind)
         case openHistory
@@ -48,12 +44,10 @@ enum ShortcutCatalog {
         Entry(name: .focusQuickAccess, title: "Focus Quick Access", command: .focusQuickAccess)
     ]
 
-    /// The shortcut name bound to a capture kind, for menu hints.
     static func name(for kind: CaptureKind) -> KeyboardShortcuts.Name? {
         all.first { $0.command == .capture(kind) }?.name
     }
 
-    /// macOS's built-in screenshot shortcuts; our defaults must avoid them.
     static let systemShortcuts: [KeyboardShortcuts.Shortcut] = [
         .init(.three, modifiers: [.command, .shift]),
         .init(.four, modifiers: [.command, .shift]),
