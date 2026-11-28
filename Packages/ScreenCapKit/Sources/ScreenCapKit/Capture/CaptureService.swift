@@ -1,10 +1,10 @@
 import AppKit
-import ScreenCaptureKit
 
 public actor CaptureService {
     public typealias GeometryProvider = @Sendable () async -> DisplayGeometry
     public typealias WindowIDProvider = @Sendable () async -> Set<CGWindowID>
 
+    private let backend: any ScreenCaptureBackend
     private let excludedBundleIdentifier: String?
     private let showsCursor: Bool
     private let geometryProvider: GeometryProvider
@@ -16,6 +16,23 @@ public actor CaptureService {
         geometryProvider: @escaping GeometryProvider = { @MainActor in DisplayGeometry.fromCurrentScreens() },
         includedOwnWindows: @escaping WindowIDProvider = { [] }
     ) {
+        self.init(
+            backend: ScreenCaptureKitBackend(),
+            excludedBundleIdentifier: excludedBundleIdentifier,
+            showsCursor: showsCursor,
+            geometryProvider: geometryProvider,
+            includedOwnWindows: includedOwnWindows
+        )
+    }
+
+    init(
+        backend: any ScreenCaptureBackend,
+        excludedBundleIdentifier: String?,
+        showsCursor: Bool = false,
+        geometryProvider: @escaping GeometryProvider,
+        includedOwnWindows: @escaping WindowIDProvider = { [] }
+    ) {
+        self.backend = backend
         self.excludedBundleIdentifier = excludedBundleIdentifier
         self.showsCursor = showsCursor
         self.geometryProvider = geometryProvider
@@ -24,29 +41,32 @@ public actor CaptureService {
 
     public func captureDisplay(_ id: CGDirectDisplayID) async throws -> CapturedImage {
         let geometry = await geometryProvider()
-        let content = try await Self.shareableContent()
-        guard let info = geometry.display(id: id),
-              let display = content.value.displays.first(where: { $0.displayID == id }) else {
+        let content = try await backend.content()
+        guard let info = geometry.display(id: id), content.displayIDs.contains(id) else {
             throw CaptureError.displayNotFound(id)
         }
-        let request = DisplayRequest(display: display, info: info, excluded: excludedApps(in: content.value),
-                                     excepted: await exceptedWindows(in: content.value))
-        return try await Self.capture(Unchecked(request), showsCursor: showsCursor)
+        let excepted = await includedOwnWindows()
+        let shot = DisplayShot(
+            info: info, showsCursor: showsCursor, excludedBundleIdentifier: excludedBundleIdentifier,
+            exceptedWindowIDs: excepted
+        )
+        return try await Self.capture(shot, in: content, using: backend)
     }
 
     public func captureAllDisplays() async throws -> [CapturedImage] {
         let geometry = await geometryProvider()
-        let content = try await Self.shareableContent()
-        let excluded = excludedApps(in: content.value)
-        let excepted = await exceptedWindows(in: content.value)
-        let requests = geometry.displays.compactMap { info -> Unchecked<DisplayRequest>? in
-            guard let display = content.value.displays.first(where: { $0.displayID == info.id }) else { return nil }
-            return Unchecked(DisplayRequest(display: display, info: info, excluded: excluded, excepted: excepted))
+        let content = try await backend.content()
+        let excepted = await includedOwnWindows()
+        let shots = geometry.displays.filter { content.displayIDs.contains($0.id) }.map {
+            DisplayShot(
+                info: $0, showsCursor: showsCursor, excludedBundleIdentifier: excludedBundleIdentifier,
+                exceptedWindowIDs: excepted
+            )
         }
-        let showsCursor = showsCursor
+        let backend = backend
         return try await withThrowingTaskGroup(of: (Int, CapturedImage).self) { group in
-            for (index, request) in requests.enumerated() {
-                group.addTask { (index, try await Self.capture(request, showsCursor: showsCursor)) }
+            for (index, shot) in shots.enumerated() {
+                group.addTask { (index, try await Self.capture(shot, in: content, using: backend)) }
             }
             var results: [(Int, CapturedImage)] = []
             for try await result in group { results.append(result) }
@@ -70,118 +90,65 @@ public actor CaptureService {
 
     public func captureWindow(id: CGWindowID, includeShadow: Bool) async throws -> CapturedImage {
         let geometry = await geometryProvider()
-        let content = try await Self.shareableContent()
-        guard let window = content.value.windows.first(where: { $0.windowID == id }) else {
+        let content = try await backend.content()
+        guard let window = content.windows.first(where: { $0.id == id }) else {
             throw CaptureError.windowNotFound(id)
         }
         let frame = geometry.appKitRect(fromQuartz: window.frame)
         let displayID = geometry.display(bestFor: frame)?.id
-        let request = WindowRequest(window: window, frame: frame, displayID: displayID, includeShadow: includeShadow)
-        return try await Self.capture(Unchecked(request))
+        let metrics = try await backend.windowMetrics(id: id, in: content)
+        let scale = metrics.scale
+        let bodyPixels = CGSize(
+            width: (metrics.pointSize.width * scale).rounded(), height: (metrics.pointSize.height * scale).rounded()
+        )
+        var image = try await backend.windowImage(
+            WindowShot(
+                id: id, pixelWidth: Int(bodyPixels.width), pixelHeight: Int(bodyPixels.height),
+                includeShadow: includeShadow
+            ),
+            in: content
+        ).cgImage
+        if includeShadow, let body = WindowShadow.opaqueBounds(of: image),
+           let size = WindowShadow.fullSize(
+               canvas: CGSize(width: image.width, height: image.height), body: body, bodyPixels: bodyPixels
+           ) {
+            image = try await backend.windowImage(
+                WindowShot(id: id, pixelWidth: Int(size.width), pixelHeight: Int(size.height), includeShadow: true),
+                in: content
+            ).cgImage
+        }
+        if includeShadow, let trimmed = WindowShadow.trimmed(image) { image = trimmed }
+        return CapturedImage(cgImage: image, scale: scale, pointRect: frame, displayID: displayID)
     }
 
     public func shareableWindows() async throws -> [ShareableWindow] {
         let geometry = await geometryProvider()
-        let content = try await Self.shareableContent()
-        let windows = content.value.windows.compactMap { window -> ShareableWindow? in
+        let content = try await backend.content()
+        let windows = content.windows.compactMap { window -> ShareableWindow? in
             guard window.isOnScreen, window.frame.width >= 1, window.frame.height >= 1 else { return nil }
-            let app = window.owningApplication
-            if let excludedBundleIdentifier, app?.bundleIdentifier == excludedBundleIdentifier { return nil }
+            if let excludedBundleIdentifier, window.bundleIdentifier == excludedBundleIdentifier { return nil }
             return ShareableWindow(
-                id: window.windowID,
+                id: window.id,
                 frame: geometry.appKitRect(fromQuartz: window.frame),
                 title: window.title,
-                appName: app?.applicationName,
-                bundleIdentifier: app?.bundleIdentifier,
-                processID: app?.processID ?? 0,
-                layer: window.windowLayer
+                appName: window.appName,
+                bundleIdentifier: window.bundleIdentifier,
+                processID: window.processID,
+                layer: window.layer
             )
         }
-        return ShareableWindow.orderedFrontToBack(windows, zOrder: Self.windowZOrder())
+        return ShareableWindow.orderedFrontToBack(windows, zOrder: backend.windowZOrder())
     }
 
-    private func excludedApps(in content: SCShareableContent) -> [SCRunningApplication] {
-        guard let excludedBundleIdentifier else { return [] }
-        return content.applications.filter { $0.bundleIdentifier == excludedBundleIdentifier }
-    }
-
-    private func exceptedWindows(in content: SCShareableContent) async -> [SCWindow] {
-        let ids = await includedOwnWindows()
-        guard !ids.isEmpty else { return [] }
-        return content.windows.filter { ids.contains($0.windowID) }
-    }
-
-    private static func shareableContent() async throws -> Unchecked<SCShareableContent> {
-        Unchecked(try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true))
-    }
-
-    private static func windowZOrder() -> [CGWindowID] {
-        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
-        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
-        return list.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value }
-    }
-
-    private static func capture(_ request: Unchecked<DisplayRequest>, showsCursor: Bool) async throws -> CapturedImage {
-        let request = request.value
-        let filter = SCContentFilter(
-            display: request.display, excludingApplications: request.excluded, exceptingWindows: request.excepted
-        )
-        let config = SCStreamConfiguration()
-        let pixelSize = request.info.pixelSize
-        config.width = Int(pixelSize.width)
-        config.height = Int(pixelSize.height)
-        config.captureResolution = .best
-        config.showsCursor = showsCursor
-        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+    private static func capture(
+        _ shot: DisplayShot, in content: ScreenContent, using backend: any ScreenCaptureBackend
+    ) async throws -> CapturedImage {
+        let still = try await backend.displayImage(shot, in: content)
         return CapturedImage(
-            cgImage: image,
-            scale: request.info.backingScale,
-            pointRect: request.info.frame,
-            displayID: request.info.id
+            cgImage: still.cgImage,
+            scale: shot.info.backingScale,
+            pointRect: shot.info.frame,
+            displayID: shot.info.id
         )
     }
-
-    private static func capture(_ request: Unchecked<WindowRequest>) async throws -> CapturedImage {
-        let request = request.value
-        let filter = SCContentFilter(desktopIndependentWindow: request.window)
-        let config = SCStreamConfiguration()
-        let scale = CGFloat(filter.pointPixelScale)
-        config.width = Int((filter.contentRect.width * scale).rounded())
-        config.height = Int((filter.contentRect.height * scale).rounded())
-        config.captureResolution = .best
-        config.ignoreShadowsSingleWindow = !request.includeShadow
-        config.showsCursor = false
-        var image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-        if request.includeShadow, let body = WindowShadow.opaqueBounds(of: image),
-           let size = WindowShadow.fullSize(
-               canvas: CGSize(width: image.width, height: image.height),
-               body: body,
-               bodyPixels: CGSize(width: config.width, height: config.height)
-           ) {
-            config.width = Int(size.width)
-            config.height = Int(size.height)
-            image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-        }
-        if request.includeShadow, let trimmed = WindowShadow.trimmed(image) { image = trimmed }
-        return CapturedImage(cgImage: image, scale: scale, pointRect: request.frame, displayID: request.displayID)
-    }
-}
-
-private struct DisplayRequest {
-    let display: SCDisplay
-    let info: DisplayInfo
-    let excluded: [SCRunningApplication]
-    let excepted: [SCWindow]
-}
-
-private struct WindowRequest {
-    let window: SCWindow
-    let frame: CGRect
-    let displayID: CGDirectDisplayID?
-    let includeShadow: Bool
-}
-
-private struct Unchecked<Value>: @unchecked Sendable {
-    let value: Value
-    init(_ value: Value) { self.value = value }
 }
