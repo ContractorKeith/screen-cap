@@ -32,10 +32,10 @@ struct CaptureFlowFixTests {
     }
 
     @Test func ocrAndScrollingDoNotBecomeThePreviousArea() {
-        #expect(!CaptureKind.text.remembersArea)
-        #expect(!CaptureKind.scrolling.remembersArea)
-        #expect(CaptureKind.area.remembersArea)
-        #expect(CaptureKind.selfTimer.remembersArea)
+        #expect(!CaptureMode.text.remembersArea)
+        #expect(!CaptureMode.scrolling.remembersArea)
+        #expect(CaptureMode.area.remembersArea)
+        #expect(CaptureMode.selfTimer.remembersArea)
         #expect(!AllInOneChoice.text.remembersArea)
         #expect(!AllInOneChoice.scrolling.remembersArea)
         #expect(AllInOneChoice.timer.remembersArea)

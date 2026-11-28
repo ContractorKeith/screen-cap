@@ -28,8 +28,6 @@ final class CaptureCoordinator {
     private let showOnboarding: () -> Void
     private var current: Task<Void, Never>?
 
-    static let overlayHideDelay = Duration.milliseconds(150)
-
     init(
         settings: AppSettings,
         service: CaptureService = CaptureService(),
@@ -54,7 +52,7 @@ final class CaptureCoordinator {
     var queuedCount: Int { pending.count }
 
     @discardableResult
-    func capture(_ kind: CaptureKind, action: AfterCaptureAction? = nil,
+    func capture(_ kind: CaptureMode, action: AfterCaptureAction? = nil,
                  queueIfBusy: Bool = false) -> Task<Void, Never>? {
         let app = frontApps.app
         return start(kind.rawValue, queueIfBusy: queueIfBusy) { coordinator in
@@ -63,7 +61,7 @@ final class CaptureCoordinator {
     }
 
     @discardableResult
-    func capture(_ kind: CaptureKind, rect: CGRect, action: AfterCaptureAction? = nil,
+    func capture(_ kind: CaptureMode, rect: CGRect, action: AfterCaptureAction? = nil,
                  queueIfBusy: Bool = false) -> Task<Void, Never>? {
         let app = frontApps.app
         return start("\(kind.rawValue) at \(rect)", queueIfBusy: queueIfBusy) { coordinator in
@@ -137,7 +135,7 @@ final class CaptureCoordinator {
             guard let self else { return }
             let coverIcons = settings.hideDesktopIcons && desktopIcons?.beginTemporaryHide() == true
             do {
-                if coverIcons { try await Task.sleep(for: Self.overlayHideDelay) }
+                if coverIcons { await desktopIcons?.waitUntilCoversVisible() }
                 try await body(self)
             } catch {
                 let detail = String(describing: error)
@@ -174,7 +172,7 @@ final class CaptureCoordinator {
         return capture(.selfTimer, action: action)
     }
 
-    func deliver(_ image: CapturedImage, kind: CaptureKind, context: FilenameTemplate.Context,
+    func deliver(_ image: CapturedImage, kind: CaptureMode, context: FilenameTemplate.Context,
                  action: AfterCaptureAction?) async {
         var context = context
         context.kind = kind.filenameKind
@@ -214,7 +212,7 @@ final class CaptureCoordinator {
                                        windowTitle: result.context.window)
         do {
             let record = try await history.add(image: result.image.cgImage,
-                                               kind: .init(rawValue: result.kind.filenameKind.rawValue),
+                                               kind: result.kind.historyKind,
                                                metadata: metadata)
             result.historyRecordID = record.id
             result.historyFileURL = record.fileURL

@@ -4,7 +4,7 @@ import ScreenCapKit
 @MainActor
 enum AppMenu {
     struct Actions {
-        var capture: @MainActor (CaptureKind) -> Void
+        var capture: @MainActor (CaptureMode) -> Void
         var selfTimer: @MainActor (Int) -> Void
         var selfTimerSeconds: @MainActor () -> Int
         var openSettings: @MainActor () -> Void
@@ -59,7 +59,7 @@ enum AppMenu {
         { NotificationCenter.default.post(name: name, object: nil) }
     }
 
-    private static func capture(_ title: String, _ kind: CaptureKind, _ actions: Actions) -> MenuEntry {
+    private static func capture(_ title: String, _ kind: CaptureMode, _ actions: Actions) -> MenuEntry {
         .item(MenuAction(title, shortcut: ShortcutCatalog.name(for: kind)) { actions.capture(kind) })
     }
 

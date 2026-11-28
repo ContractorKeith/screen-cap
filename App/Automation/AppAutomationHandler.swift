@@ -14,7 +14,7 @@ final class AppAutomationHandler: AutomationHandling {
         self.desktopIconsController = desktopIcons
     }
 
-    func capture(_ kind: CaptureKind, rect: CGRect?, action: AfterCaptureAction?) {
+    func capture(_ kind: CaptureMode, rect: CGRect?, action: AfterCaptureAction?) {
         if let rect {
             coordinator.capture(kind, rect: rect, action: action, queueIfBusy: true)
         } else {

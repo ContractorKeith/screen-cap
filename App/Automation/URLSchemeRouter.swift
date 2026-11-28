@@ -4,7 +4,7 @@ import ScreenCapKit
 
 @MainActor
 protocol AutomationHandling: AnyObject {
-    func capture(_ kind: CaptureKind, rect: CGRect?, action: AfterCaptureAction?)
+    func capture(_ kind: CaptureMode, rect: CGRect?, action: AfterCaptureAction?)
     func captureText(rect: CGRect, lineBreaks: Bool)
     func scrollingCapture(rect: CGRect, start: Bool, autoscroll: Bool)
     func post(_ name: Notification.Name, userInfo: [String: Any])
@@ -94,7 +94,7 @@ final class URLSchemeRouter {
         }
     }
 
-    private func capture(_ kind: CaptureKind, region: Region?, action: AfterCaptureAction?) {
+    private func capture(_ kind: CaptureMode, region: Region?, action: AfterCaptureAction?) {
         guard let region else {
             handler.capture(kind, rect: nil, action: action)
             return
