@@ -1,11 +1,6 @@
 import AppKit
 
-// MARK: - Display changes
-
 extension ScrollingCaptureController {
-    /// A resolution or scale change, or a display added or removed, moves the region off the pixels
-    /// it covered: frames stop lining up and auto-scroll would run forever (#127). End the capture
-    /// and keep what was stitched; before Start, cancel.
     func watchDisplays() {
         guard displayObserver == nil else { return }
         displayObserver = notificationCenter.addObserver(

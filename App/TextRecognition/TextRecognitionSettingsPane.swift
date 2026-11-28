@@ -1,7 +1,6 @@
 import ScreenCapKit
 import SwiftUI
 
-/// Capture Text options: line breaks, recognition languages, QR payload copying.
 struct TextRecognitionSettingsPane: View {
     @Bindable var settings: AppSettings
     @AppStorage(TextRecognitionPreferences.copyBarcodePayloadKey) private var copyBarcodePayload = true
@@ -32,7 +31,6 @@ struct TextRecognitionSettingsPane: View {
         }
     }
 
-    /// Adds a language at the end (lowest priority) or removes it.
     private func binding(for code: String) -> Binding<Bool> {
         Binding(
             get: { settings.ocrLanguages.contains(code) },
@@ -43,7 +41,6 @@ struct TextRecognitionSettingsPane: View {
         )
     }
 
-    /// "English (United States)" for "en-US".
     static func displayName(_ code: String) -> String {
         let name = Locale.current.localizedString(forIdentifier: code) ?? code
         return "\(name) — \(code)"

@@ -2,17 +2,13 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// Scrolling capture preferences. Kept app-side in their own UserDefaults keys so this
-/// feature doesn't touch the shared `AppSettings` schema.
 @MainActor
 @Observable
 final class ScrollingSettings {
     enum Defaults {
         static let autoScroll = false
-        /// Points per auto-scroll step.
         static let scrollStep = 120
         static let frameRate = 12
-        /// Stitched length cap in points along the scroll axis.
         static let maxLength = 20_000
         static let horizontal = false
 
@@ -53,11 +49,9 @@ final class ScrollingSettings {
         horizontal = bool(.horizontal, Defaults.horizontal)
     }
 
-    /// Time between frame grabs.
     var frameInterval: Duration { .milliseconds(1000 / max(1, min(frameRate, 60))) }
 }
 
-/// Settings tab for scrolling capture.
 struct ScrollingSettingsPane: View {
     @Bindable var settings: ScrollingSettings
 

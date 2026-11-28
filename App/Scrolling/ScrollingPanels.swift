@@ -3,22 +3,17 @@ import Observation
 import ScreenCapKit
 import SwiftUI
 
-/// What the control panel shows; the controller writes it, buttons call back.
 @MainActor
 @Observable
 final class ScrollingPanelModel {
     var phase = ScrollingSession.Phase.idle
     var autoScroll = false
     var horizontal = false
-    /// Stitched size in pixels, for the readout.
     var capturedSize = CGSize.zero
-    /// A short warning shown in place of the readout (e.g. after a gap), or nil.
     var hint: String?
 
     static let gapHint = "Scrolled too fast: a gap is marked. Scroll slower."
-    /// A frame is held back because it didn't overlap the last one (#71).
     static let heldHint = "Scrolled too fast to line up. Slow down, or a gap will be marked."
-    /// A frame is held back because repeating rows matched at several offsets (#70).
     static let repeatHint = "Repeating rows can't be lined up here; a gap may be marked."
 
     @ObservationIgnored var onStart: () -> Void = {}
@@ -33,7 +28,6 @@ final class ScrollingPanelModel {
     }
 }
 
-/// Start / Auto-scroll / Stop / Cancel, plus the captured-length readout.
 struct ScrollingControlView: View {
     @Bindable var model: ScrollingPanelModel
 
@@ -74,7 +68,6 @@ struct ScrollingControlView: View {
     }
 }
 
-/// Draws the stitched image scaled to fit (`PreviewFit`).
 final class ScrollingPreviewView: NSView {
     var image: CGImage? { didSet { needsDisplay = true } }
 
@@ -82,7 +75,6 @@ final class ScrollingPreviewView: NSView {
         NSColor.windowBackgroundColor.setFill()
         bounds.fill()
         guard let image, let context = NSGraphicsContext.current?.cgContext else { return }
-        // Pixels, not points: a 2x image would otherwise be shown at double size before fitting.
         let box = bounds.insetBy(dx: 6, dy: 6)
         let target = PreviewFit.rect(for: CGSize(width: image.width, height: image.height), in: box)
         context.interpolationQuality = .medium
@@ -92,7 +84,6 @@ final class ScrollingPreviewView: NSView {
     }
 }
 
-/// Dashed outline just outside the region. Click-through; our windows never appear in captures.
 final class RegionBorderView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(rect: bounds.insetBy(dx: 1.5, dy: 1.5))
@@ -103,7 +94,6 @@ final class RegionBorderView: NSView {
     }
 }
 
-/// A floating panel that takes clicks without activating the app, so the scrolled app keeps focus.
 final class ScrollingPanel: NSPanel {
     init(frame: CGRect, titled: Bool) {
         let style: NSWindow.StyleMask = titled
@@ -133,14 +123,11 @@ final class ScrollingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Where the control and preview panels go beside the region. Pure, so it is unit-tested.
 enum ScrollingPanelLayout {
     static let columnWidth: CGFloat = 220
     static let controlHeight: CGFloat = 170
     static let gap: CGFloat = 10
 
-    /// A column right of the region if it fits on `screen`, else left, else inside the region's right edge.
-    /// The control panel sits at the top of the column, the preview below it down to the region's bottom.
     static func frames(region: CGRect, screen: CGRect) -> (control: CGRect, preview: CGRect) {
         let width = columnWidth
         let x: CGFloat

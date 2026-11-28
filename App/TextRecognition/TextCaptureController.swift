@@ -1,23 +1,14 @@
 import AppKit
 import ScreenCapKit
 
-/// App-only Text Recognition preference not in `AppSettings`.
 enum TextRecognitionPreferences {
     static let copyBarcodePayloadKey = "ocrCopyBarcodePayload"
 
-    /// Copy a scanned QR/barcode's payload instead of OCR text. On by default.
     static var copyBarcodePayload: Bool {
         UserDefaults.standard.object(forKey: copyBarcodePayloadKey) as? Bool ?? true
     }
 }
 
-/// Capture Text: OCR (and QR/barcode reading) of a selected area or an existing image.
-///
-/// Listens for `.captureTextRequested`. userInfo is one of `rect` (NSValue, global points; the
-/// coordinator after the selection overlay, or a URL region), `image` (CGImage; Quick Access, editor)
-/// or `url` (image file URL; `screencap://capture-text?filepath=`). Optional `recordID` (UUID) or
-/// `result` (CaptureResult) names the history record the text is stored on; optional `lineBreaks`
-/// (Bool) overrides the Keep Line Breaks setting. A fresh `rect` grab becomes a new `.text` record (#53).
 @MainActor
 final class TextCaptureController {
     private let settings: AppSettings
@@ -32,7 +23,6 @@ final class TextCaptureController {
         self.history = history
     }
 
-    /// Starts observing `.captureTextRequested`.
     func install() {
         observer = NotificationCenter.default.addObserver(
             forName: .captureTextRequested, object: nil, queue: .main
@@ -45,8 +35,6 @@ final class TextCaptureController {
         }
     }
 
-    /// Reads a `.captureTextRequested` payload. The record ID comes from `recordID`, or from the
-    /// `result` Quick Access and the editor send.
     nonisolated static func request(from info: [AnyHashable: Any]?) -> Request {
         let rect = (info?["rect"] as? NSValue)?.rectValue
         let image = cgImage(info?["image"])
@@ -57,13 +45,11 @@ final class TextCaptureController {
         )
     }
 
-    /// A CGImage from a userInfo value, checked by type ID (CF casts always "succeed").
     nonisolated static func cgImage(_ value: Any?) -> CGImage? {
         guard let value, CFGetTypeID(value as CFTypeRef) == CGImage.typeID else { return nil }
         return (value as! CGImage) // swiftlint:disable:this force_cast
     }
 
-    /// CGImage isn't Sendable in every SDK; it is immutable, so wrapping is safe.
     struct SendableImage: @unchecked Sendable {
         let cgImage: CGImage
     }
@@ -88,7 +74,6 @@ final class TextCaptureController {
                 }
                 try await recognize(image, keepLineBreaks: request.lineBreaks)
             } else if let rect = request.rect {
-                // The overlay just closed; wait for the window server to redraw, then grab the area live.
                 try await Task.sleep(for: CaptureCoordinator.overlayHideDelay)
                 let captured = try await service.captureArea(pointRect: rect)
                 let recordID = await Self.addTextRecord(captured, to: history)
@@ -101,15 +86,11 @@ final class TextCaptureController {
         }
     }
 
-    /// First frame of an image file, or nil if it can't be decoded.
     nonisolated static func loadImage(at url: URL) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    /// Runs OCR and barcode reading, copies the result and shows the HUD.
-    /// `keepLineBreaks` nil uses the Keep Line Breaks setting. Returns the OCR text for History
-    /// (line breaks kept), or nil if none was found; with `recordID` it is also stored on that record.
     @discardableResult
     func recognize(_ image: CGImage, recordID: UUID? = nil, keepLineBreaks: Bool? = nil) async throws -> String? {
         let languages = settings.ocrLanguages
@@ -138,7 +119,6 @@ final class TextCaptureController {
         return historyText
     }
 
-    /// Adds a fresh Capture Text grab to history as a `.text` record so its text is searchable.
     static func addTextRecord(_ image: CapturedImage, context: FilenameTemplate.Context? = nil,
                               to history: HistoryStore?) async -> UUID? {
         guard let history else { return nil }
@@ -152,7 +132,6 @@ final class TextCaptureController {
         }
     }
 
-    /// Stores OCR text on a history record for search, then lets an open History window reload.
     static func storeText(_ text: String, recordID: UUID, in history: HistoryStore) async {
         do {
             _ = try await history.setOCRText(id: recordID, text: text)

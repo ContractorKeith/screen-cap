@@ -2,7 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// History retention, updates, reset and launch at login.
 struct AdvancedSettingsPane: View {
     @Bindable var settings: AppSettings
     let history: HistoryStore?
@@ -11,7 +10,6 @@ struct AdvancedSettingsPane: View {
     @State private var autoUpdate = false
     @State private var confirmingReset = false
     @State private var status: String?
-    /// A shorter retention waiting for confirmation (#101).
     @State private var pendingRetention: RetentionChange?
 
     static let retentionChoices = [1, 7, 14, 30, 60, 90]
@@ -67,7 +65,6 @@ struct AdvancedSettingsPane: View {
         .confirmationDialog("Reset all settings to their defaults?", isPresented: $confirmingReset) {
             Button("Reset", role: .destructive) { SettingsReset.resetAll(settings: settings) }
         } message: {
-            // Retention stays too: resetting it would delete older captures (#125).
             Text("Shortcuts, saved captures, how long History keeps them, update checks and "
                 + "Launch at Login are not changed.")
         }
@@ -80,7 +77,6 @@ struct AdvancedSettingsPane: View {
         }
     }
 
-    /// The picker writes through here so a shorter window that deletes captures asks first.
     private var retentionBinding: Binding<Int> {
         Binding(get: { settings.historyRetentionDays }, set: { requestRetention($0) })
     }

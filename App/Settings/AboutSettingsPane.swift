@@ -2,7 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Version, license and project link.
 struct AboutSettingsPane: View {
     var body: some View {
         VStack(spacing: 12) {

@@ -3,7 +3,6 @@ import ScreenCapKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The background behind "window with background" captures.
 struct WallpaperSettingsPane: View {
     @Bindable var settings: AppSettings
 
@@ -59,7 +58,6 @@ struct WallpaperSettingsPane: View {
         .formStyle(.grouped)
     }
 
-    /// A scaled-down window on the chosen background.
     private var preview: some View {
         GeometryReader { proxy in
             let scale = proxy.size.height / 400
@@ -131,7 +129,6 @@ extension RGBAColor {
 }
 
 private extension UnitPoint {
-    /// Gradient endpoint for an angle in degrees, clockwise from left→right (y down).
     init(angle degrees: Double, from start: Bool) {
         let radians = degrees * .pi / 180
         let dx = cos(radians) / 2

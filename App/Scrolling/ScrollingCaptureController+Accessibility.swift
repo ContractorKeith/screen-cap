@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// Split out of ScrollingCaptureController to keep its body under the lint limit.
 extension ScrollingCaptureController {
     func showAccessibilitySheet() {
         let alert = NSAlert()
@@ -16,7 +15,6 @@ extension ScrollingCaptureController {
         alert.addButton(withTitle: "Continue Manually")
         let handle: (NSApplication.ModalResponse) -> Void = { response in
             guard response == .alertFirstButtonReturn else { return }
-            // Registers the app in the Accessibility list so the user only has to flip the switch.
             let prompt = "AXTrustedCheckOptionPrompt" as CFString
             _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
@@ -29,7 +27,4 @@ extension ScrollingCaptureController {
             handle(alert.runModal())
         }
     }
-
-    // MARK: - Panels
-
 }

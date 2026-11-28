@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-/// One capture on screen in Quick Access: its result, panel, timer and save state.
 @MainActor
 final class QuickAccessItem {
     let result: CaptureResult
@@ -9,17 +8,12 @@ final class QuickAccessItem {
     var timer: AutoCloseTimer
     var savedURL: URL?
     var savedBytes: Int64?
-    /// Temp file and PNG data for drag-out, prepared in the background after the panel appears.
     var drag = QuickAccessDragContents()
     var prepareTask: Task<Void, Never>?
     var isHovered = false
-    /// The panel is key via Focus Quick Access (#129); its timer is paused meanwhile.
     var isFocused = false
-    /// Where the stack layout put the panel; swipes move it relative to this.
     var baseFrame: CGRect = .zero
-    /// Past the visible-panel cap: ordered out, timer paused, counted in the "+N" badge (#116).
     var isOverflowed = false
-    /// Owns this panel's drag-out temp files; released when the panel goes (#114).
     let tempOwner = TempFiles.Owner.token(UUID())
     private var flashTask: Task<Void, Never>?
 
@@ -29,18 +23,13 @@ final class QuickAccessItem {
         self.timer = timer
     }
 
-    // MARK: - Info line
-
     func refreshInfo() {
         let unsaved = result.historyWriteFailed ? "Not saved · not in History" : "Not saved"
         panel.setInfo(dimensions: dimensionsText, name: savedURL?.lastPathComponent ?? unsaved)
     }
 
-    /// The capture exists only in this panel: History couldn't store it and it isn't saved (#113).
-    /// Such a panel never auto-closes and asks before closing.
     var isOnlyCopy: Bool { result.historyWriteFailed && savedURL == nil }
 
-    /// Shows a short status ("Copied") in place of the filename for a moment.
     func flash(_ message: String) {
         flashTask?.cancel()
         panel.setInfo(dimensions: dimensionsText, name: message)
@@ -58,10 +47,6 @@ final class QuickAccessItem {
         return dimensions + " · " + ByteCountFormatter.string(fromByteCount: savedBytes, countStyle: .file)
     }
 
-    // MARK: - Drag-out
-
-    /// What a drag carries right now. Prefers the saved file; encodes PNG on the spot if the
-    /// background preparation hasn't finished. Both honor the Retina 1x/2x output scale (#87).
     func dragContents(scale: RetinaScale) -> QuickAccessDragContents {
         var contents = drag
         if let savedURL { contents.fileURL = savedURL }
@@ -71,16 +56,11 @@ final class QuickAccessItem {
         return contents
     }
 
-    /// The image at the output scale (same `OutputScaler` path as Save), encoded. Nil on failure
-    /// rather than a full-size image.
     nonisolated static func encode(_ image: CapturedImage, scale: RetinaScale, format: ExportFormat) -> Data? {
         guard let scaled = try? OutputScaler.scaled(image, to: scale) else { return nil }
         return try? Exporter(image: scaled.cgImage, format: format, scale: Double(scaled.scale)).data()
     }
 
-    /// Encodes PNG data and writes a temp file named by the filename template, in the save format
-    /// and at the output scale, in a new folder under `root`. The panel and History keep the
-    /// full-resolution capture. The caller tracks the folder in `TempFiles` (#114).
     static func prepareDrag(for result: CaptureResult, options: SaveOptions, in root: URL) async
         -> QuickAccessDragContents {
         let image = result.image
@@ -99,9 +79,6 @@ final class QuickAccessItem {
         }.value
     }
 
-    // MARK: - Restore from history
-
-    /// Rebuilds a capture result from a history record (Restore, `add-quick-access-overlay`).
     static func result(from record: CaptureRecord, image: CGImage) -> CaptureResult {
         result(image: image, scale: CGFloat(max(record.scale, 1)),
                kind: CaptureKind(rawValue: record.kind.rawValue) ?? .area,
