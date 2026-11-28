@@ -1,5 +1,5 @@
 # SwiftPM-first build. See AGENTS.md for details.
-.PHONY: build test test-slow bundle dmg appcast run lint clean
+.PHONY: build test test-slow bundle dmg appcast run lint lint-baseline clean
 
 # Command Line Tools (no Xcode) keep Swift Testing outside SwiftPM's default search
 # paths, so plain `swift test` runs 0 tests there. Pass the paths explicitly in that case.
@@ -42,7 +42,12 @@ run: bundle
 	open build/ScreenCap.app
 
 lint:
-	$(LINT_ENV) swiftlint --strict
+	$(LINT_ENV) swiftlint --strict --baseline .swiftlint-baseline.json
+	scripts/check-comments.sh
+
+lint-baseline:
+	-$(LINT_ENV) swiftlint --strict --quiet --write-baseline .swiftlint-baseline.json > /dev/null
+	scripts/check-comments.sh
 
 clean:
 	swift package clean

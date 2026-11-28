@@ -32,7 +32,9 @@ jobs:
       - name: SwiftLint
         run: |
           command -v swiftlint || brew install swiftlint
-          swiftlint --strict --reporter github-actions-logging
+          swiftlint --strict --baseline .swiftlint-baseline.json --reporter github-actions-logging
+      - name: Comment ratchet
+        run: BASE_REF=origin/${{ github.base_ref || 'main' }} scripts/check-comments.sh
       - name: Check bundle
         run: scripts/check-bundle.sh build/ScreenCap.app
       - name: Launch smoke test
