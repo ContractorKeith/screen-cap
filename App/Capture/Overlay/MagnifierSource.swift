@@ -87,8 +87,12 @@ actor ScreenPixelSampler: PixelSampler {
 
     private func shareableContent() async throws -> SCShareableContent {
         if let content { return content }
-        let fresh = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        let fresh = try await Self.fetchShareableContent()
         content = fresh
         return fresh
+    }
+
+    private nonisolated static func fetchShareableContent() async throws -> sending SCShareableContent {
+        try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
     }
 }
