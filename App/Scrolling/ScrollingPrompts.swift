@@ -1,8 +1,13 @@
 import AppKit
+import ApplicationServices
 import ScreenCapKit
 
-extension ScrollingCaptureController {
-    func showAccessibilitySheet() {
+@MainActor
+enum ScrollingPrompts {
+    static let displayChangedTitle = "Display changed, capture stopped"
+    static let displayChangedProblem = "The display configuration changed during the scrolling capture."
+
+    static func showAccessibilitySheet(attachedTo panel: NSPanel?) {
         let alert = NSAlert()
         alert.messageText = "Auto-scroll needs Accessibility access"
         alert.informativeText = """
@@ -21,10 +26,30 @@ extension ScrollingCaptureController {
                 NSWorkspace.shared.open(url)
             }
         }
-        if let controlPanel {
-            alert.beginSheetModal(for: controlPanel, completionHandler: handle)
+        if let panel {
+            alert.beginSheetModal(for: panel, completionHandler: handle)
         } else {
             handle(alert.runModal())
         }
+    }
+
+    static func showGapMarked() {
+        CaptureHUD.show("Gap marked in the capture",
+                        detail: "Some screens didn't line up (repeating rows or a fast scroll); "
+                            + "a dashed line marks each gap.")
+    }
+
+    static func showStoppedEarly(_ problem: String) {
+        CaptureHUD.show("Scrolling capture stopped early",
+                        detail: "\(problem) What was stitched so far was kept.")
+    }
+
+    static func showFailed(_ problem: String) {
+        CaptureHUD.show("Scrolling capture failed", detail: problem)
+    }
+
+    static func showDisplayChanged(keptStitched: Bool) {
+        CaptureHUD.show(displayChangedTitle,
+                        detail: keptStitched ? "What was stitched before the change was kept." : nil)
     }
 }

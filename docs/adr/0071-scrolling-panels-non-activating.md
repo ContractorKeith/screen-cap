@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-28
-- Code: `App/Scrolling/ScrollingPanels.swift` (`ScrollingPanel`, `RegionBorderView`, `ScrollingPreviewView`)
+- Code: `App/Scrolling/ScrollingPanels.swift` (`ScrollingPanel`, `RegionBorderView`, `ScrollingPreviewView`), `App/Scrolling/ScrollingPanelController.swift`
 
 ## Context
 The scrolled app must keep focus to receive scroll events and Esc. The panels sit beside or inside the capture region. A 2x image would be shown at double size if fitted in points.

@@ -224,6 +224,15 @@ public actor Stitcher {
 
     public func currentImage() -> CGImage? { compose() }
 
+    public func preview(fitting box: CGSize) -> StitchPreview? {
+        guard let canvas, let last else {
+            return first.map { StitchPreview(image: $0.image, pixelSize: CGSize(width: $0.image.width,
+                                                                              height: $0.image.height)) }
+        }
+        let length = last.frame.length(along: axis)
+        return canvas.makePreview(appending: (length - edges.trailing)..<length, of: last.frame, fitting: box)
+    }
+
     public var hasHeldFrame: Bool { pending != nil }
 
     public func finish() -> CGImage? {
