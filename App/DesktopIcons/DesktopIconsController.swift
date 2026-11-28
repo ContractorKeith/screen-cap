@@ -9,6 +9,8 @@ final class DesktopIconsController {
 
     static let coverLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
 
+    static let coverVisibilityTimeout = Duration.milliseconds(300)
+
     private(set) var isHidden = false
     private var isTemporary = false
     private var covers: [NSWindow] = []
@@ -46,6 +48,18 @@ final class DesktopIconsController {
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         observers.removeAll()
         appLog.notice("Desktop icons shown")
+    }
+
+    func waitUntilCoversVisible() async {
+        CATransaction.flush()
+        for cover in covers {
+            let visible = await ReadinessWait().wait(
+                until: { [weak cover] in cover?.occlusionState.contains(.visible) == true },
+                on: NSWindow.didChangeOcclusionStateNotification, object: cover,
+                timeout: Self.coverVisibilityTimeout
+            )
+            if !visible { appLog.notice("A desktop cover never became visible; capturing anyway") }
+        }
     }
 
     func beginTemporaryHide() -> Bool {

@@ -28,8 +28,6 @@ final class CaptureCoordinator {
     private let showOnboarding: () -> Void
     private var current: Task<Void, Never>?
 
-    static let overlayHideDelay = Duration.milliseconds(150)
-
     init(
         settings: AppSettings,
         service: CaptureService = CaptureService(),
@@ -137,7 +135,7 @@ final class CaptureCoordinator {
             guard let self else { return }
             let coverIcons = settings.hideDesktopIcons && desktopIcons?.beginTemporaryHide() == true
             do {
-                if coverIcons { try await Task.sleep(for: Self.overlayHideDelay) }
+                if coverIcons { await desktopIcons?.waitUntilCoversVisible() }
                 try await body(self)
             } catch {
                 let detail = String(describing: error)

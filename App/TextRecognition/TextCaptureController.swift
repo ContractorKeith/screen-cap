@@ -74,7 +74,6 @@ final class TextCaptureController {
                 }
                 try await recognize(image, keepLineBreaks: request.lineBreaks)
             } else if let rect = request.rect {
-                try await Task.sleep(for: CaptureCoordinator.overlayHideDelay)
                 let captured = try await service.captureArea(pointRect: rect)
                 let recordID = await Self.addTextRecord(captured, to: history)
                 try await recognize(captured.cgImage, recordID: request.recordID ?? recordID,

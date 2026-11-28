@@ -152,7 +152,6 @@ extension CaptureCoordinator {
             if settings.freezeScreen, let still = stills.first(where: { $0.displayID == display.id }) {
                 await deliver(still, flow, as: .fullscreen)
             } else {
-                try await Task.sleep(for: Self.overlayHideDelay)
                 await deliver(try await source.captureDisplay(display.id), flow, as: .fullscreen)
             }
         case .scrolling:
@@ -169,7 +168,6 @@ extension CaptureCoordinator {
         if !stills.isEmpty, let image = AreaCompositor.image(of: rect, geometry: geometry, stills: stills) {
             return image
         }
-        try await Task.sleep(for: Self.overlayHideDelay)
         return try await source.captureArea(pointRect: rect)
     }
 
@@ -190,7 +188,6 @@ extension CaptureCoordinator {
             appLog.info("Self-timer cancelled")
             return
         }
-        try await Task.sleep(for: Self.overlayHideDelay)
         await deliver(try await source.captureArea(pointRect: rect), flow, as: .selfTimer)
     }
 
@@ -210,7 +207,6 @@ extension CaptureCoordinator {
 
     private func scroll(_ rect: CGRect, _ flow: Flow) async {
         guard let scrollingHandler else { return post(.scrollingCaptureRequested, rect: rect) }
-        try? await Task.sleep(for: Self.overlayHideDelay)
         await scrollingHandler(rect, flow.context, flow.action)
     }
 
