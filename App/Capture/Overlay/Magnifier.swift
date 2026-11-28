@@ -4,7 +4,7 @@ import ScreenCapKit
 @MainActor
 enum Magnifier {
     static let zoom: CGFloat = 8
-    static let radius = 7
+    nonisolated static let radius = 7
     static var side: CGFloat { CGFloat(radius * 2 + 1) * zoom }
 
     struct Sample {

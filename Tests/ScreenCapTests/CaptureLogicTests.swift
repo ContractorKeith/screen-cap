@@ -87,6 +87,16 @@ struct CaptureLogicTests {
         }
     }
 
+    @Test func everyCaptureModeMapsToAHistoryKindThatReadsBack() {
+        for mode in CaptureMode.allCases {
+            let kind = mode.historyKind
+            #expect(kind == HistoryKind(mode.filenameKind))
+            #expect(CaptureMode(historyKind: kind).historyKind == kind)
+        }
+        #expect(CaptureMode(historyKind: .text) == .text)
+        #expect(CaptureMode(historyKind: .pinnedImport) == .area)
+    }
+
     @Test func windowPickerSkipsNonAppWindowsAndPicksFrontmost() {
         func window(_ id: CGWindowID, _ frame: CGRect, layer: Int = 0) -> ShareableWindow {
             ShareableWindow(id: id, frame: frame, title: nil, appName: nil, bundleIdentifier: nil,

@@ -81,7 +81,7 @@ final class QuickAccessItem {
 
     static func result(from record: CaptureRecord, image: CGImage) -> CaptureResult {
         result(image: image, scale: CGFloat(max(record.scale, 1)),
-               kind: CaptureMode(rawValue: record.kind.rawValue) ?? .area,
+               kind: CaptureMode(historyKind: record.kind),
                context: FilenameTemplate.Context(app: record.appName, window: record.windowTitle),
                recordID: record.id)
     }

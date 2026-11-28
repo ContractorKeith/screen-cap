@@ -30,6 +30,18 @@ enum CaptureMode: String, CaseIterable, Sendable {
         case .area, .previousArea, .selfTimer, .allInOne, .text: .area
         }
     }
+
+    var historyKind: HistoryKind { HistoryKind(filenameKind) }
+
+    init(historyKind: HistoryKind) {
+        self = switch historyKind {
+        case .window: .window
+        case .fullscreen: .fullscreen
+        case .scrolling: .scrolling
+        case .text: .text
+        default: .area
+        }
+    }
 }
 
 extension Notification.Name {

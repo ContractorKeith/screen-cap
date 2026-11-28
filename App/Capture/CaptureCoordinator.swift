@@ -214,7 +214,7 @@ final class CaptureCoordinator {
                                        windowTitle: result.context.window)
         do {
             let record = try await history.add(image: result.image.cgImage,
-                                               kind: .init(rawValue: result.kind.filenameKind.rawValue),
+                                               kind: result.kind.historyKind,
                                                metadata: metadata)
             result.historyRecordID = record.id
             result.historyFileURL = record.fileURL
