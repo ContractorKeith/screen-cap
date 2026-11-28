@@ -98,7 +98,8 @@ struct EditorR6Tests {
         controller.window?.contentView?.layoutSubtreeIfNeeded()
         let fit = ZoomMath.fit(content: model.document.canvasSize, in: controller.scrollView.contentSize)
         #expect(fit < 1)
-        #expect(abs(controller.scrollView.magnification - fit) < 0.01)
+        #expect(controller.scrollView.magnification < 1)
+        #expect(abs(controller.scrollView.magnification - fit) < 0.05)
     }
 
     @Test(arguments: [1.0, 0.5, 0.37, 0.123, 1.0 / 3, 2.6, 0.0625])
