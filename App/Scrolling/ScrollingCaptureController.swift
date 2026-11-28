@@ -7,7 +7,7 @@ final class ScrollingCaptureController {
     private let frameSource: any ScrollingFrameSource
     private let poster: any ScrollEventPosting
     private let launch: ScrollingLaunchOptions
-    private let ui = ScrollingPanelController()
+    private let panels = ScrollingPanelController()
     private let displays: ScrollingDisplayWatcher
 
     private(set) var session = ScrollingSession()
@@ -53,7 +53,7 @@ final class ScrollingCaptureController {
         showUI(around: region)
         displays.start { [weak self] in self?.displaysChanged() }
         defer {
-            ui.hide()
+            panels.hide()
             displays.stop()
         }
         syncModel()
@@ -73,7 +73,7 @@ final class ScrollingCaptureController {
         }
         let reason = String(describing: session.stopReason)
         appLog.notice("Scrolling capture stopped: \(reason, privacy: .public)")
-        ui.hide()
+        panels.hide()
         displays.stop()
         await conclude(end, context: context, action: action)
     }
@@ -124,7 +124,7 @@ final class ScrollingCaptureController {
     private func present(_ outcome: Stitcher.AppendOutcome, from stitcher: Stitcher) async {
         let now = ContinuousClock.now
         if let until = hintUntil, now >= until {
-            ui.model.hint = nil
+            panels.model.hint = nil
             hintUntil = nil
         }
         switch outcome {
@@ -143,13 +143,13 @@ final class ScrollingCaptureController {
     }
 
     private func showHint(_ hint: String, now: ContinuousClock.Instant) {
-        ui.model.hint = hint
+        panels.model.hint = hint
         hintUntil = now + .seconds(4)
     }
 
     private func refreshPreview(_ stitcher: Stitcher) async {
-        guard let preview = await stitcher.preview(fitting: ui.previewPixelBox) else { return }
-        ui.show(preview: preview)
+        guard let preview = await stitcher.preview(fitting: panels.previewPixelBox) else { return }
+        panels.show(preview: preview)
     }
 
     private func syncScroller(_ scroller: AutoScroller, at point: CGPoint) {
@@ -158,7 +158,7 @@ final class ScrollingCaptureController {
             if scroller.start(at: point) == .needsAccessibility {
                 session.accessibilityDenied()
                 syncModel()
-                ScrollingPrompts.showAccessibilitySheet(attachedTo: ui.controlPanel)
+                ScrollingPrompts.showAccessibilitySheet(attachedTo: panels.controlPanel)
             }
         case .manual where scroller.state == .scrolling:
             scroller.cancel()
@@ -185,7 +185,7 @@ final class ScrollingCaptureController {
     }
 
     private func bindModel() {
-        let model = ui.model
+        let model = panels.model
         model.onStart = { [weak self] in self?.session.start(); self?.poke() }
         model.onStop = { [weak self] in self?.session.stop(); self?.poke() }
         model.onCancel = { [weak self] in self?.session.cancel(); self?.poke() }
@@ -197,16 +197,16 @@ final class ScrollingCaptureController {
     }
 
     private func syncModel() {
-        ui.model.phase = session.phase
-        ui.model.autoScroll = session.autoScroll
-        ui.model.horizontal = session.axis == .horizontal
+        panels.model.phase = session.phase
+        panels.model.autoScroll = session.autoScroll
+        panels.model.horizontal = session.axis == .horizontal
     }
 
     private func showUI(around region: CGRect) {
         bindModel()
         hintUntil = nil
         heldBecauseRepeating = false
-        ui.show(around: region) { [weak self] in
+        panels.show(around: region) { [weak self] in
             self?.session.escape()
             self?.poke()
         }
