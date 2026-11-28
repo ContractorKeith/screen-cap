@@ -36,7 +36,6 @@ struct EditorGeometryTests {
     @Test func curvedArrowHitsAlongCurveNotChord() {
         let start = CGPoint(x: 0, y: 0), end = CGPoint(x: 100, y: 0), control = CGPoint(x: 50, y: 100)
         let arrow = annotation(.arrow(start: start, end: end, style: .curved(control: control)))
-        // The curve's midpoint is halfway to the control point.
         #expect(EditorGeometry.hits(arrow, at: CGPoint(x: 50, y: 50), tolerance: 3))
         #expect(!EditorGeometry.hits(arrow, at: CGPoint(x: 50, y: 0), tolerance: 3))
     }
@@ -81,7 +80,6 @@ struct EditorGeometryTests {
             == CGRect(x: 0, y: 0, width: 200, height: 80))
         #expect(EditorGeometry.resized(original, handle: .left, to: CGPoint(x: 20, y: 999), constrain: false)
             == CGRect(x: 20, y: 0, width: 80, height: 50))
-        // Dragging past the opposite edge flips instead of going negative.
         #expect(EditorGeometry.resized(original, handle: .right, to: CGPoint(x: -20, y: 0), constrain: false)
             == CGRect(x: -20, y: 0, width: 20, height: 50))
     }
@@ -100,7 +98,7 @@ struct EditorGeometryTests {
         let moved = EditorGeometry.movingPoint(line, handle: .end, to: CGPoint(x: 70, y: 66), constrain: true)
         guard case let .line(start, end) = moved else { Issue.record("not a line"); return }
         #expect(start == .zero)
-        #expect(abs(end.x - end.y) < 0.0001) // snapped to 45°
+        #expect(abs(end.x - end.y) < 0.0001)
         let arrow = Annotation.Kind.arrow(start: .zero, end: CGPoint(x: 10, y: 0), style: .curved(control: .zero))
         let bent = EditorGeometry.movingPoint(arrow, handle: .control, to: CGPoint(x: 5, y: 30), constrain: false)
         #expect(bent == .arrow(start: .zero, end: CGPoint(x: 10, y: 0), style: .curved(control: CGPoint(x: 5, y: 30))))

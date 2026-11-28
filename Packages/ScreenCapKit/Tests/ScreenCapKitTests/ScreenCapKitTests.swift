@@ -11,7 +11,6 @@ struct ScreenCapKitConstantsTests {
     }
 
     @Test func identifiersMatchInfoPlist() throws {
-        // Resolve App/Resources/Info.plist relative to this file so the test runs from any cwd.
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

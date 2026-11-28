@@ -3,7 +3,6 @@ import AppKit
 import ScreenCapKit
 import Testing
 
-/// Exercise the controller wiring, rather than rebuilding its deletion decision (#150, #158).
 @Suite("Quick Access delete routes", .serialized)
 @MainActor
 struct QuickAccessDeleteRouteTests {
@@ -57,7 +56,6 @@ struct QuickAccessDeleteRouteTests {
             controller.show(QuickAccessItem.result(image: image, scale: 1, kind: .area,
                                                   context: FilenameTemplate.Context(), recordID: record.id))
             item = try #require(controller.items.first)
-            // Match a focused panel without requiring a real keyboard or screen capture.
             item.panel.onFocusChange?(true)
             await item.prepareTask?.value
         }
@@ -69,7 +67,6 @@ struct QuickAccessDeleteRouteTests {
         }
 
         func settle() async throws {
-            // Deletion is launched in a MainActor task; allow it to run before checking the panel.
             try await Task.sleep(for: .milliseconds(50))
         }
     }
@@ -96,7 +93,6 @@ struct QuickAccessDeleteRouteTests {
     func savedCaptureDeletesWithoutAsking(route: Route) async throws {
         let fixture = try await Fixture()
         defer { fixture.cleanUp() }
-        // A real, uniquely named file exercises the Trash path too.
         let url = fixture.directory.appendingPathComponent("delete-route-\(UUID()).png")
         try Data([0]).write(to: url)
         defer {

@@ -34,7 +34,6 @@ struct HistoryStoreTests {
         #expect(thumb.width == 256 && thumb.height == 128)
         #expect(await store.records().map(\.id) == [second.id, first.id])
 
-        // Reopening reads the same index from disk.
         let reopened = try makeStore(dir, clock: clock)
         #expect(await reopened.records() == [second, first])
     }
@@ -68,7 +67,6 @@ struct HistoryStoreTests {
         #expect(await store.records(filter: .window, query: "invoice").isEmpty)
     }
 
-    /// #53: OCR text set after the capture is searchable and survives a reopen; `.text` filters.
     @Test func ocrTextPersistsAndIsSearchableByKind() async throws {
         let dir = try HistoryFixtures.tempDirectory()
         defer { try? fileManager.removeItem(at: dir) }
@@ -174,7 +172,6 @@ struct HistoryStoreTests {
 
         let stamp = Int(clock.now.timeIntervalSince1970)
         #expect(fileManager.fileExists(atPath: dir.appendingPathComponent("index.json.corrupt-\(stamp)").path))
-        // The rebuilt index is valid on the next open.
         #expect(try await makeStore(dir, clock: clock).records().map(\.id) == [record.id])
     }
 
@@ -208,7 +205,6 @@ struct HistoryStoreTests {
     }
 }
 
-/// #86: retention is enforced while the store stays open, not only at launch.
 @Suite("HistoryStore live retention")
 struct HistoryRetentionTests {
     private let fileManager = FileManager.default

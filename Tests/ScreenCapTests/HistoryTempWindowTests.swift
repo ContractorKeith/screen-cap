@@ -5,13 +5,9 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// History write failures (#113), temp-file cleanup (#114), Settings placement (#115) and the
-/// capped Quick Access stack (#116).
 @Suite("History failures, temp files, on-screen windows")
 @MainActor
 struct HistoryTempWindowTests {
-    // MARK: - Helpers
-
     final class WarningLog {
         var messages: [String] = []
     }
@@ -53,8 +49,6 @@ struct HistoryTempWindowTests {
         return (coordinator, sink)
     }
 
-    /// Closes every panel, including any that URL-scheme tests running alongside open through
-    /// notifications, and waits for their drag copies.
     private func closeAll(_ controller: QuickAccessController) async {
         while let item = controller.items.first {
             let task = item.prepareTask
@@ -67,8 +61,6 @@ struct HistoryTempWindowTests {
         let cgImage = try #require(CaptureLogicTests.solidImage(width: 8, height: 8))
         return CapturedImage(cgImage: cgImage, scale: 1, pointRect: .zero, displayID: nil)
     }
-
-    // MARK: - #113 History write failures
 
     @Test func readOnlyHistoryFolderNamesTheCause() async throws {
         let directory = try tempDirectory("history-ro")
@@ -94,7 +86,6 @@ struct HistoryTempWindowTests {
         let (coordinator, sink) = coordinator(history: store, warnings: warnings)
         await capture(coordinator)
         await capture(coordinator)
-        // Both still reach Quick Access, marked as not in History.
         #expect(sink.results.count == 2)
         #expect(sink.results.allSatisfy { $0.historyWriteFailed && $0.historyRecordID == nil })
         #expect(warnings.messages.count == 1)
@@ -134,8 +125,6 @@ struct HistoryTempWindowTests {
         item.savedURL = URL(fileURLWithPath: "/tmp/x.png")
         #expect(!item.isOnlyCopy)
     }
-
-    // MARK: - #114 Temp files
 
     @Test func releasingAPanelEmptiesItsFolder() async throws {
         let root = try tempDirectory("tempfiles")
@@ -196,7 +185,6 @@ struct HistoryTempWindowTests {
     @Test func quitRemovesTheLaunchFolderAndLaunchPurgesStaleOnes() throws {
         let root = try tempDirectory("tempfiles")
         defer { try? FileManager.default.removeItem(at: root) }
-        // Left by an old build, a dead launch and a running copy (this test process).
         try Data().write(to: root.appendingPathComponent("ScreenCap old.png"))
         try FileManager.default.createDirectory(at: root.appendingPathComponent("QuickAccess/x"),
                                                 withIntermediateDirectories: true)
@@ -214,9 +202,6 @@ struct HistoryTempWindowTests {
         #expect(contents(root) == [live])
     }
 
-    // MARK: - #115 Settings window on a 13" display
-
-    /// 1470 × 956 pt with the menu bar (and no Dock) taken off.
     let air13 = CGRect(x: 0, y: 0, width: 1470, height: 956 - 37)
 
     @Test func settingsOpensFullyOnA13InchDisplay() {
@@ -224,7 +209,6 @@ struct HistoryTempWindowTests {
                                                     height: SettingsView.contentSize.height + 28), in: air13)
         #expect(air13.contains(frame))
         #expect(frame.width == SettingsView.contentSize.width)
-        // The issue's frame: x = 734, width 841, 105 pt past the right edge.
         let offscreen = CGRect(x: 734, y: 200, width: 841, height: 608)
         let clamped = WindowPlacement.clamped(offscreen, to: air13)
         #expect(air13.contains(clamped))
@@ -244,9 +228,6 @@ struct HistoryTempWindowTests {
         #expect(pinned.minX == tiny.minX)
     }
 
-    // MARK: - #116 Quick Access never stacks off-screen
-
-    /// Medium panels of 16:10-ish fullscreen captures, as in the issue.
     private var fullscreenPanel: CGSize {
         QuickAccessLayout.panelSize(imageSize: CGSize(width: 2940, height: 1912), size: .medium)
     }
@@ -273,7 +254,6 @@ struct HistoryTempWindowTests {
         #expect(stack.frames.count == 5)
         #expect(stack.hiddenCount == 7)
         let badge = try #require(stack.badgeFrame)
-        // Beside the oldest shown panel, not on top of the newer ones.
         #expect(stack.frames.dropLast().allSatisfy { !$0.intersects(badge) })
     }
 

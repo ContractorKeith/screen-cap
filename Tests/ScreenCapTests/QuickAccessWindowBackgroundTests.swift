@@ -6,10 +6,8 @@ import ImageIO
 import ScreenCapKit
 import Testing
 
-/// #88: only a swipe that ends normally past the threshold commits.
 @Suite("Quick Access swipe phases")
 struct SwipeGestureTests {
-    /// One synthetic scroll event: phase, momentum flag, horizontal finger delta.
     private struct Event {
         let phase: SwipeGesture.Phase
         var momentum = false
@@ -21,7 +19,6 @@ struct SwipeGestureTests {
         return events.flatMap { gesture.handle(phase: $0.phase, isMomentum: $0.momentum, dx: $0.dx, dy: 0) }
     }
 
-    /// The issue's harness: Began, Changed +100, Cancelled, in either direction.
     @Test(arguments: [CGFloat(100), -100])
     func cancelledSwipeCommitsNothing(dx: CGFloat) {
         let steps = run([Event(phase: .began), Event(phase: .changed, dx: dx), Event(phase: .cancelled)])
@@ -43,8 +40,6 @@ struct SwipeGestureTests {
         #expect(tracker.action(for: .bottomRight) == nil)
     }
 
-    /// Momentum after the fingers lift never moves or commits, even when it would carry the
-    /// total past the threshold: the decision is the finger travel at `.ended`.
     @Test func momentumNeverCommits() {
         let steps = run([
             Event(phase: .began), Event(phase: .changed, dx: 30), Event(phase: .ended),
@@ -64,7 +59,6 @@ struct SwipeGestureTests {
         #expect(steps == [.moved(90), .cancelled])
     }
 
-    /// AppKit reports Began / Changed / Cancelled as raw phases 1, 4, 16.
     @Test func mapsAppKitPhases() {
         #expect(SwipeGesture.Phase(NSEvent.Phase(rawValue: 1)) == .began)
         #expect(SwipeGesture.Phase(NSEvent.Phase(rawValue: 4)) == .changed)
@@ -74,7 +68,6 @@ struct SwipeGestureTests {
     }
 }
 
-/// #87: drag-out uses the output scale, like Save; the capture itself stays full resolution.
 @Suite("Quick Access drag-out scale")
 struct QuickAccessDragScaleTests {
     private func result() throws -> CaptureResult {
@@ -86,7 +79,6 @@ struct QuickAccessDragScaleTests {
         )
     }
 
-    /// Own folder: QuickAccessController empties the shared one when other suites create it.
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent("DragScaleTests-\(UUID())")
 
     private func options(_ scale: RetinaScale, _ format: ImageFormat = .png) -> SaveOptions {
@@ -109,7 +101,6 @@ struct QuickAccessDragScaleTests {
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         #expect(size(contents.pngData) == expected)
         #expect(size(try Data(contentsOf: url)) == expected)
-        // Quick Access and History keep the full-resolution source.
         #expect(result.image.pixelSize == CGSize(width: 200, height: 100))
     }
 
@@ -121,14 +112,12 @@ struct QuickAccessDragScaleTests {
         #expect(size(try Data(contentsOf: url)) == CGSize(width: 100, height: 50))
     }
 
-    /// The on-the-spot fallback used before background preparation finishes.
     @Test func fallbackEncodeIsScaled() throws {
         let data = QuickAccessItem.encode(try result().image, scale: .standard, format: .png)
         #expect(size(data) == CGSize(width: 100, height: 50))
     }
 }
 
-/// #89: window captures composite the Wallpaper settings.
 @Suite("Window with background")
 struct WindowBackgroundTests {
     private func pixel(_ image: CGImage, x: Int, y: Int) -> [UInt8] {
@@ -137,7 +126,6 @@ struct WindowBackgroundTests {
         bytes.withUnsafeMutableBytes { buffer in
             let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                     space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-            // Top-left pixel coordinates: shift the image so (x, y) lands on the 1×1 context.
             context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
         }
         return bytes
@@ -151,7 +139,6 @@ struct WindowBackgroundTests {
 
         let output = try WindowBackground.composite(image, options: options, wallpaper: nil)
 
-        // 8 pt of padding is 16 px per side at 2x.
         #expect(output.pixelSize == CGSize(width: 72, height: 52))
         #expect(output.scale == 2)
         #expect(output.pointRect == CGRect(x: 92, y: 192, width: 36, height: 26))

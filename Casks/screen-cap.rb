@@ -1,8 +1,6 @@
-# Homebrew cask for the ContractorKeith/homebrew-tap repo (copy to Casks/screen-cap.rb there).
-# Per release: set version, and sha256 from the release's ScreenCap-<version>.dmg.sha256 asset.
 cask "screen-cap" do
   version "0.1.0"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000" # TODO: release DMG sha256
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
 
   url "https://github.com/ContractorKeith/screen-cap/releases/download/v#{version}/ScreenCap-#{version}.dmg"
   name "ScreenCap"
@@ -14,7 +12,6 @@ cask "screen-cap" do
     strategy :github_latest
   end
 
-  # Add `auto_updates true` once SUPublicEDKey is set and Sparkle updates in-app.
   depends_on macos: ">= :sonoma"
 
   app "ScreenCap.app"

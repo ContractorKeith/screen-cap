@@ -3,8 +3,6 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-// Serialized: the redaction test runs Vision, and concurrent Vision + Core Image requests deadlock on
-// GitHub's paravirtualized macOS runners.
 @Suite("ProjectFile", .serialized)
 struct ProjectFileTests {
     private func tempPackageURL() throws -> URL {
@@ -102,8 +100,6 @@ struct ProjectFileTests {
         }
     }
 
-    // MARK: - Redactions are baked (#40)
-
     @Test func savedRedactionDoesNotContainOriginalPixels() throws {
         let url = try tempPackageURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -111,13 +107,11 @@ struct ProjectFileTests {
         let secret = RedactionTests.textRect
         var document = Document(baseImage: Document.BaseImage(pixelWidth: base.width, pixelHeight: base.height,
                                                               scale: 1))
-        // Beneath and overlapping the blur: baked. Text holds data that must not survive in JSON.
         document.add(Annotation(kind: .text(string: "hunter2", preset: 1, fontSize: 20,
                                             rect: CGRect(x: 30, y: 20, width: 120, height: 30))))
         document.add(Annotation(kind: .blur(rect: secret, mode: .secure, radius: 12)))
         document.add(Annotation(kind: .pixelate(rect: CGRect(x: 600, y: 10, width: 100, height: 60),
                                                 blockSize: 12, randomize: true)))
-        // Above the redactions: stays editable.
         let arrow = Annotation(kind: .arrow(start: CGPoint(x: 10, y: 95), end: CGPoint(x: 700, y: 95),
                                             style: .straight))
         document.add(arrow)
@@ -129,7 +123,6 @@ struct ProjectFileTests {
         #expect(!json.contains("hunter2"))
         #expect(!json.contains("blur") && !json.contains("pixelate"))
 
-        // The secret's pixels were replaced, the rest of the capture kept exactly, and OCR finds nothing.
         let saved = contents.baseImage
         #expect(saved.width == base.width && saved.height == base.height)
         var changed = 0

@@ -30,7 +30,7 @@ struct ScrollingSessionTests {
 
     @Test func startUsesAutoToggle() {
         var session = ScrollingSession(autoScroll: true)
-        let result2 = session.start() // not selecting yet
+        let result2 = session.start()
         #expect(result2 == nil)
         session.beginSelection()
         let result3 = session.start()
@@ -83,11 +83,11 @@ struct ScrollingSessionTests {
         #expect(!result4)
         let result5 = session.record(.noMovement)
         #expect(!result5)
-        let result6 = session.record(.appended(lines: 40)) // movement resets the count
+        let result6 = session.record(.appended(lines: 40))
         #expect(!result6)
         let result7 = session.record(.noMovement)
         #expect(!result7)
-        let result8 = session.record(.unrelated) // a transient neither counts nor resets
+        let result8 = session.record(.unrelated)
         #expect(!result8)
         let result9 = session.record(.noMovement)
         #expect(result9)

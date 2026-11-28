@@ -47,7 +47,6 @@ struct HistoryRemovalTests {
         #expect(!manager.fileExists(atPath: removable.fileURL.path))
         let reopened = try HistoryStore(directory: directory, retentionDays: nil)
         #expect(await reopened.records().map(\.id) == [locked.id])
-        // Startup and read-time retention must preserve the failed record too.
         let reported = Failures()
         let automatic = try HistoryStore(directory: directory, retentionDays: 1, now: clock.function,
                                          onRemovalFailure: { reported.append($0) })

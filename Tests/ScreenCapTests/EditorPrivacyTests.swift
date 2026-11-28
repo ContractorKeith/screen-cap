@@ -5,13 +5,9 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-// #73 quit review, #74 opaque shapes as redactions, #81 reserved names for Save to Desktop and Share.
-// Serialized: Vision requests deadlock when run concurrently on CI runners.
 @Suite("Editor quit, redaction and save names", .serialized)
 @MainActor
 struct EditorPrivacyTests {
-    // MARK: - #73 quit review
-
     @Test func nothingUnsavedQuitsAtOnce() {
         #expect(UnsavedReview<Int>(dirty: []).firstStep == .terminate)
     }
@@ -32,8 +28,6 @@ struct EditorPrivacyTests {
         #expect(second.record(.cancelled) == .cancel)
     }
 
-    // MARK: - #74 opaque shapes
-
     @Test func opaqueRectOverTextIsBakedSoOCRFindsNothing() async throws {
         let base = try Self.textImage("Secret 4829 1173 payroll")
         #expect(try await Self.recognized(base).contains("payroll"))
@@ -41,7 +35,6 @@ struct EditorPrivacyTests {
         model.options.style = Annotation.Style(strokeColor: .black, fillColor: .black)
         let bar = model.add(.rectangle(rect: CGRect(x: 10, y: 10, width: base.width - 20, height: base.height - 20),
                                        filled: true, cornerRadius: 0))
-        // Off-text opaque shape: automatic flag stays off, so the save warning lists it.
         let swatch = model.add(.ellipse(rect: CGRect(x: 0, y: 0, width: 6, height: 6)))
 
         await model.detectedTextLines()
@@ -60,7 +53,6 @@ struct EditorPrivacyTests {
         #expect(saved.document.annotations.map(\.id) == [swatch])
         let text = try await Self.recognized(saved.baseImage)
         #expect(!text.contains("secret") && !text.contains("payroll") && !text.contains("4829"))
-        // The open editor keeps the bar editable.
         #expect(model.document.annotation(withID: bar) != nil)
     }
 
@@ -76,8 +68,6 @@ struct EditorPrivacyTests {
         model.setRedaction(true, for: [id])
         #expect(ProjectFile.containsRedactions(model.documentForSave))
     }
-
-    // MARK: - #81 reserved names
 
     @Test func reservedWriteNeverOverwritesAnExistingFile() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("names-\(UUID().uuidString)")
@@ -105,9 +95,6 @@ struct EditorPrivacyTests {
         #expect(try Data(contentsOf: first) == Data("a".utf8))
     }
 
-    // MARK: - Fixtures
-
-    /// Black 48 px text on white.
     static func textImage(_ text: String) throws -> CGImage {
         let font = CTFontCreateWithName("Helvetica" as CFString, 48, nil)
         let attributes: [NSAttributedString.Key: Any] = [

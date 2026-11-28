@@ -9,7 +9,6 @@ struct RendererTests {
     private let blue = RenderFixtures.blue
     private let green = RenderFixtures.green
 
-    /// A mix of kinds that exercises text, shadow, opacity and layers.
     private var sampleDocument: Document {
         var shadowed = Fix.annotation(.rectangle(rect: CGRect(x: 120, y: 120, width: 50, height: 40),
                                                filled: true, cornerRadius: 6), fill: green)
@@ -31,7 +30,6 @@ struct RendererTests {
         let one = try Renderer().image(for: sampleDocument, baseImage: base, options: RenderOptions(scale: 1))
         let two = try Renderer().image(for: sampleDocument, baseImage: base, options: RenderOptions(scale: 2))
         #expect(two.width == one.width * 2 && two.height == one.height * 2)
-        // Solid interiors land on the same color at the doubled position.
         let small = RenderedPixels(one)
         let large = RenderedPixels(two)
         for (x, y) in [(145, 140), (5, 5), (100, 190)] {
@@ -132,7 +130,6 @@ struct RendererTests {
         let renderer = Renderer(redaction: PaintRectRedaction())
         let pixels = RenderedPixels(try renderer.image(for: document, baseImage: Fix.solidImage(.white),
                                                options: RenderOptions(scale: 2)))
-        // Model (10, 10, 30, 20) + 20 padding, doubled: (60, 60, 60, 40).
         #expect(pixels[61, 61].matches(.black))
         #expect(pixels[118, 98].matches(.black))
         #expect(pixels[58, 70].matches(.white))
@@ -147,7 +144,6 @@ struct RendererTests {
     }
 }
 
-/// Test hook: paints the pixelate rect black, flipping to CG's bottom-left origin.
 private struct PaintRectRedaction: RedactionRenderer {
     func apply(_ kind: Annotation.Kind, to canvas: CGImage, scale: Double) -> CGImage? {
         guard case let .pixelate(rect, _, _) = kind,

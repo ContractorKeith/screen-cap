@@ -25,20 +25,18 @@ struct AutoScrollerTests {
         #expect(capped.record(.maxLengthReached) == .maxLengthReached)
     }
 
-    // #98: only changed-or-not decides the end, not the stitcher's guess on repeating rows.
     @Test func stopRuleNeedsIdenticalFrames() {
         var rule = AutoScrollStopRule()
         #expect(rule.record(.started, frameChanged: true) == nil)
-        #expect(rule.record(.noMovement, frameChanged: true) == nil) // looked still but pixels moved
+        #expect(rule.record(.noMovement, frameChanged: true) == nil)
         #expect(rule.record(.ambiguous, frameChanged: true) == nil)
         #expect(rule.record(.ambiguous, frameChanged: true) == nil)
         #expect(rule.record(.ambiguous, frameChanged: false) == nil)
-        #expect(rule.record(.appended(lines: 0), frameChanged: true) == nil) // progress resets
+        #expect(rule.record(.appended(lines: 0), frameChanged: true) == nil)
         #expect(rule.record(.ambiguous, frameChanged: false) == nil)
         #expect(rule.record(.noMovement, frameChanged: false) == .endReached)
     }
 
-    // #98: arming posts nothing, so the first frame is taken before anything moves.
     @Test func startPostsNothingUntilAdvance() async {
         let poster = FakePoster(trusted: true)
         let scroller = AutoScroller(step: 80, poster: poster)
@@ -50,7 +48,7 @@ struct AutoScrollerTests {
         scroller.nudge(by: 80)
         scroller.advance()
         #expect(poster.posts == [80, -80, 80, 80])
-        #expect(scroller.takePostedDistance() == 160) // probes don't count
+        #expect(scroller.takePostedDistance() == 160)
         #expect(scroller.takePostedDistance() == 0)
         scroller.cancel()
         scroller.advance()
@@ -85,7 +83,7 @@ struct AutoScrollerTests {
         cancelled.start(at: .zero)
         cancelled.cancel()
         #expect(cancelled.state == .stopped(.cancelled))
-        cancelled.record(.noMovement) // ignored once stopped
+        cancelled.record(.noMovement)
         #expect(cancelled.state == .stopped(.cancelled))
     }
 }

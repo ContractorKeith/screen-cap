@@ -1,11 +1,8 @@
-// Draws the placeholder ScreenCap app icon (original artwork) and writes an .iconset.
-// Usage: swift scripts/make-icon.swift <output.iconset>
 import AppKit
 
 let outDir = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.iconset")
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
-/// Rounded teal tile with white viewfinder corners and a center dot.
 func drawIcon(pixels: Int) -> Data {
     let size = CGFloat(pixels)
     let rep = NSBitmapImageRep(

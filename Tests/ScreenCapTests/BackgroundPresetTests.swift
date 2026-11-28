@@ -28,7 +28,6 @@ struct BackgroundPresetTests {
         let preset = try #require(reloaded.backgroundPresets.first)
         #expect(FileManager.default.fileExists(atPath: images.url(for: preset.id).path))
         let target = model()
-        // An existing target layer with the source name must never be reused or overwritten.
         let sourceName = try #require(source.snapshot.layers.keys.first)
         target.perform { $0.layers[sourceName] = EditorModelTests.image(width: 3, height: 2) }
         try target.applyPreset(preset, preferences: reloaded)
@@ -46,7 +45,6 @@ struct BackgroundPresetTests {
         #expect(target.document.background == nil)
         #expect(target.snapshot.layers[name] == nil)
         target.redo()
-        // The target owns its image, even after the preset is deleted.
         reloaded.backgroundPresets.removeAll()
         let project = directory.appendingPathComponent("B.screencap")
         try target.saveProject(to: project)
@@ -61,7 +59,6 @@ struct BackgroundPresetTests {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = InMemorySettingsStore()
-        // Exact pre-fix JSON schema, including an ordinary preset that must also survive decoding.
         let json = """
         [{"id":"117C3809-F7B1-4546-B9E6-50670D72F349","name":"Old photo",
           "background":{"fill":{"customImage":{"layerName":"preset-photo"}},
@@ -109,7 +106,6 @@ struct BackgroundPresetTests {
     @Test func failedImageSaveDoesNotPublishPreset() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        // A file in place of the presets directory forces an actual filesystem write failure.
         try Data().write(to: directory)
         let store = InMemorySettingsStore()
         let preferences = EditorPreferences(store: store, presetImages: BackgroundPresetImages(directory: directory))

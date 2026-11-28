@@ -3,7 +3,6 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-/// A test pattern where each pixel encodes its own position: R = x, G = y, B = 7, opaque.
 private func makePattern(width: Int, height: Int) throws -> CGImage {
     var bytes = [UInt8](repeating: 0, count: width * height * 4)
     for row in 0..<height {
@@ -25,7 +24,6 @@ private func makePattern(width: Int, height: Int) throws -> CGImage {
     ))
 }
 
-/// RGBA bytes of `image`, top row first, read back through a same-format bitmap context.
 private struct Pixels {
     let width: Int
     let bytes: [UInt8]
@@ -45,7 +43,6 @@ private struct Pixels {
         bytes = buffer
     }
 
-    /// (R, G, B) at a pixel; for the pattern that is (source x, source y, 7).
     func rgb(_ x: Int, _ y: Int) -> [UInt8] {
         let offset = (y * width + x) * 4
         return Array(bytes[offset..<offset + 3])
@@ -56,7 +53,6 @@ private func source(_ x: Int, _ y: Int) -> [UInt8] { [UInt8(x), UInt8(y), 7] }
 
 @Suite("ImageCropper")
 struct ImageCropperTests {
-    /// A 64x48 pt display captured at `scale`; crop a point rect and check every corner and the center.
     @Test(arguments: [1, 2])
     func pixelExactCrop(scale: Int) throws {
         let display = DisplayInfo(
@@ -64,7 +60,6 @@ struct ImageCropperTests {
         )
         let still = try makePattern(width: 64 * scale, height: 48 * scale)
 
-        // 10 pt from the left, 8 pt from the bottom: the top edge is 48 - 20 = 28 pt from the top.
         let pixelRect = display.pixelRect(forGlobalPoints: CGRect(x: 10, y: 8, width: 20, height: 12))
         let left = 10 * scale, top = 28 * scale, width = 20 * scale, height = 12 * scale
         #expect(pixelRect == CGRect(x: left, y: top, width: width, height: height))
@@ -92,20 +87,17 @@ struct ImageCropperTests {
         #expect(ImageCropper.crop(still, pixelRect: CGRect(x: 5, y: 5, width: 0, height: 10)) == nil)
     }
 
-    /// Frozen-screen path: crop a 2x display still that sits left of and above the primary.
     @Test func capturedImageCropsByGlobalPoints() throws {
         let frame = CGRect(x: -64, y: 100, width: 64, height: 48)
         let pattern = try makePattern(width: 128, height: 96)
         let still = CapturedImage(cgImage: pattern, scale: 2, pointRect: frame, displayID: 5)
         #expect(still.pixelSize == CGSize(width: 128, height: 96))
 
-        // Overhangs the display's right edge; clipped to x < 0.
         let area = try #require(still.cropped(toGlobalPoints: CGRect(x: -20, y: 120, width: 40, height: 10)))
         #expect(area.pointRect == CGRect(x: -20, y: 120, width: 20, height: 10))
         #expect(area.pixelSize == CGSize(width: 40, height: 20))
         #expect(area.scale == 2)
         #expect(area.displayID == 5)
-        // Left edge 44 pt in, top edge 148 - 130 = 18 pt down.
         let pixels = try Pixels(area.cgImage)
         #expect(pixels.rgb(0, 0) == source(88, 36))
         #expect(pixels.rgb(39, 19) == source(127, 55))

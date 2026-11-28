@@ -7,8 +7,6 @@ import Testing
 @Suite("Settings navigation and reset")
 @MainActor
 struct SettingsResetTests {
-    // MARK: - Tabs (#52)
-
     @Test func everySettingsTabHasAURLSpelling() {
         #expect(AutomationCommand.SettingsTab.allCases.map(\.rawValue) == [
             "general", "shortcuts", "quickaccess", "screenshots", "scrolling", "text",
@@ -33,8 +31,6 @@ struct SettingsResetTests {
         #expect(SettingsNavigation(defaults: defaults.store).tab == .scrolling)
     }
 
-    // MARK: - Reset All Settings (#57)
-
     @Test func resetReturnsEveryPaneToDefaults() {
         let defaults = TemporaryDefaults()
         defer { defaults.remove() }
@@ -43,7 +39,6 @@ struct SettingsResetTests {
         let editor = EditorPreferences(store: UserDefaultsSettingsStore(suiteName: defaults.name))
         let navigation = SettingsNavigation(defaults: defaults.store)
 
-        // Change something on every pane.
         settings.filenameTemplate = "custom"
         settings.ocrKeepLineBreaks = false
         settings.historyRetentionDays = 7
@@ -64,20 +59,17 @@ struct SettingsResetTests {
         defaults.store.set(false, forKey: QuickAccessPreferences.showAfterCaptureKey)
         defaults.store.set(false, forKey: TextRecognitionPreferences.copyBarcodePayloadKey)
 
-        // Every app-side key written above is in the registry.
         let written = Set(defaults.store.persistentDomain(forName: defaults.name)?.keys.map { $0 } ?? [])
         let appKeys = written.subtracting(AppSettings.Key.allCases.map(\.rawValue))
         #expect(appKeys.subtracting(SettingsKeys.all).isEmpty, "Missing from SettingsKeys: \(appKeys)")
 
         SettingsReset.resetAll(settings: settings, scrolling: scrolling, editor: editor, defaults: defaults.store)
 
-        // Live objects show defaults.
         #expect(settings.filenameTemplate == AppSettings.Defaults.filenameTemplate)
         #expect(settings.ocrKeepLineBreaks)
-        #expect(settings.historyRetentionDays == 7) // kept: it governs stored captures (#125)
+        #expect(settings.historyRetentionDays == 7)
         expectDefaults(scrolling)
         expectDefaults(editor)
-        // Nothing app-side is left stored, so a relaunch reads defaults too.
         let stored = defaults.store.persistentDomain(forName: defaults.name) ?? [:]
         #expect(SettingsKeys.all.allSatisfy { stored[$0] == nil })
         expectDefaults(ScrollingSettings(defaults: defaults.store))
@@ -85,13 +77,10 @@ struct SettingsResetTests {
         #expect(SettingsNavigation(defaults: defaults.store).tab == .general)
     }
 
-    // MARK: - Reset keeps captures (#125)
-
     @Test func resetKeepsCapturesOlderThanTheDefaultRetention() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ScreenCapResetTests-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        // A capture made 60 days ago, kept by a 90-day retention.
         let sixtyDaysAgo = Date().addingTimeInterval(-60 * 86_400)
         let old = try await HistoryStore(directory: directory, retentionDays: nil, now: { sixtyDaysAgo })
             .add(image: Self.image(), kind: .area)
@@ -106,7 +95,6 @@ struct SettingsResetTests {
         defer { defaults.remove() }
         SettingsReset.resetAll(settings: settings, scrolling: ScrollingSettings(defaults: defaults.store),
                                editor: EditorPreferences(store: InMemorySettingsStore()), defaults: defaults.store)
-        // Let any change-triggered purge run, then the hourly one.
         try await Task.sleep(for: .milliseconds(100))
         retention.purge()
         await retention.settled()

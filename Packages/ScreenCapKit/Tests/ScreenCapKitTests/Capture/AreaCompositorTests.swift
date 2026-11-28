@@ -5,7 +5,6 @@ import Testing
 
 @Suite("AreaCompositor")
 struct AreaCompositorTests {
-    /// A solid opaque image.
     static func solid(width: Int, height: Int, _ rgb: [UInt8]) throws -> CGImage {
         var bytes = [UInt8](repeating: 255, count: width * height * 4)
         for pixel in 0..<(width * height) {
@@ -22,7 +21,6 @@ struct AreaCompositorTests {
         ))
     }
 
-    /// RGBA at (x, y), y counted from the top row.
     static func pixel(_ image: CGImage, x: Int, y: Int) throws -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
@@ -35,7 +33,6 @@ struct AreaCompositorTests {
         return Array(bytes[offset..<offset + 4])
     }
 
-    /// Retina 100×100 pt display on the left (red), 1x 100×100 pt display on the right (green).
     static func sideBySide() throws -> (DisplayGeometry, [CapturedImage]) {
         let left = DisplayInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 100, height: 100), backingScale: 2)
         let right = DisplayInfo(id: 2, frame: CGRect(x: 100, y: 0, width: 100, height: 100), backingScale: 1)
@@ -63,7 +60,6 @@ struct AreaCompositorTests {
     }
 
     @Test func stackedDisplaysKeepTheirVerticalOrder() throws {
-        // Display 2 sits above display 1; global y grows up, image rows grow down.
         let bottom = DisplayInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 100, height: 100), backingScale: 1)
         let top = DisplayInfo(id: 2, frame: CGRect(x: 0, y: 100, width: 100, height: 100), backingScale: 1)
         let stills = [

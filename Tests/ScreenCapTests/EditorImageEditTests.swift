@@ -5,8 +5,6 @@ import ImageIO
 import ScreenCapKit
 import Testing
 
-/// Base-image edits and the background canvas: #54 (Auto Balance insets), #55 (resize scale),
-/// #56 (counter side handles) and #63 (undo memory).
 @Suite("Editor image edits")
 @MainActor
 struct EditorImageEditTests {
@@ -14,8 +12,6 @@ struct EditorImageEditTests {
         EditorDocumentModel(snapshot: EditorSnapshot(image: EditorModelTests.image(width: width, height: height),
                                                      scale: scale))
     }
-
-    // MARK: #54
 
     @Test func autoBalanceInsetsSurviveOtherBackgroundEdits() throws {
         let model = makeModel()
@@ -36,7 +32,6 @@ struct EditorImageEditTests {
         model.applyCrop()
         #expect(model.document.canvasSize == CGSize(width: 40 + 60, height: 30 + 80))
 
-        // Changing padding explicitly goes back to uniform padding.
         model.updateBackground(groupKey: "bg-padding") { $0.padding = 10 }
         #expect(model.document.background?.edgePadding == nil)
         #expect(model.document.canvasSize == CGSize(width: 40 + 20, height: 30 + 20))
@@ -45,7 +40,6 @@ struct EditorImageEditTests {
     @Test func autoBalanceStoresEdgesThatFitTheRendererPlacement() {
         let fit = BackgroundMath.balanced(EffectsInsets(top: 20, left: 10, bottom: 60, right: 10))
         #expect(fit.padding == 20 && fit.alignment == .top)
-        // Horizontal edges are raised to the padding so the image never overflows the canvas.
         #expect(fit.edges == EffectsInsets(top: 20, left: 20, bottom: 60, right: 20))
 
         let model = makeModel()
@@ -60,8 +54,6 @@ struct EditorImageEditTests {
         let frame = BackgroundMath.imageFrame(for: model.document)
         #expect(CGRect(origin: .zero, size: model.document.canvasSize).contains(frame))
     }
-
-    // MARK: #55
 
     @Test func resizeUpdatesScaleAndExportDPI() throws {
         let model = makeModel(width: 2000, height: 1000, scale: 2)
@@ -81,7 +73,6 @@ struct EditorImageEditTests {
         #expect(properties[kCGImagePropertyDPIWidth] as? Double == 72)
         #expect(properties[kCGImagePropertyPixelWidth] as? Int == 1000)
 
-        // Crop, rotate and flip keep the scale.
         model.rotate(clockwise: true)
         model.cropRect = CGRect(x: 0, y: 0, width: 100, height: 100)
         model.applyCrop()
@@ -91,8 +82,6 @@ struct EditorImageEditTests {
         model.undo()
         #expect(model.document.baseImage.scale == 2)
     }
-
-    // MARK: #56
 
     @Test func counterSideHandlesResize() throws {
         let model = makeModel(width: 400, height: 400)
@@ -111,13 +100,10 @@ struct EditorImageEditTests {
             restored.resize(id, to: bounds)
             guard case let .counter(_, _, radius) = restored.annotations[index].kind else { continue }
             #expect(radius > 18, "\(handle) left the counter at radius \(radius)")
-            // The dragged handle ends up under the pointer.
             let moved = handle.point(on: restored.annotations[index].kind.bounds)
             #expect(abs(moved.x - outward.x) < 1e-9 && abs(moved.y - outward.y) < 1e-9, "\(handle): \(moved)")
         }
     }
-
-    // MARK: #63
 
     @Test func fiftyCropsKeepOnlyAFewBitmaps() {
         let model = makeModel(width: 200, height: 200)
@@ -130,7 +116,6 @@ struct EditorImageEditTests {
         let bitmaps = Set(model.history.allStates.map { ObjectIdentifier($0.baseImage) })
         #expect(bitmaps.count <= EditorDocumentModel.maxUndoBitmaps)
         #expect(model.history.undoCount == EditorDocumentModel.maxUndoBitmaps - 1)
-        // The most recent crops still undo.
         model.undo()
         #expect(model.snapshot.imageSize == CGSize(width: 151, height: 151))
     }

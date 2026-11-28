@@ -4,7 +4,6 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// #129: keys in a focused Quick Access panel map to its commands and to moving between panels.
 @Suite("Quick Access keyboard")
 struct QuickAccessKeyTests {
     private typealias Code = QuickAccessKeys.KeyCode
@@ -15,7 +14,6 @@ struct QuickAccessKeyTests {
     }
 
     @Test func commandShortcutsMapToPanelCommands() {
-        // Key codes for letters don't matter; the map reads the layout's characters.
         #expect(action(8, "c", .command) == .command(.copy))
         #expect(action(1, "s", .command) == .command(.save))
         #expect(action(14, "e", .command) == .command(.annotate))
@@ -34,7 +32,6 @@ struct QuickAccessKeyTests {
         #expect(action(Code.forwardDelete) == .command(.delete))
     }
 
-    /// #147: ⌫ on a never-saved capture asks first; a saved one deletes; ⌘⌫ never asks.
     @Test func deleteKeysConfirmOnlyForUnsavedCaptures() {
         func step(_ code: UInt16, _ mods: NSEvent.ModifierFlags = [], saved: Bool) -> QuickAccessDeletion.Step? {
             switch action(code, "", mods) {
@@ -59,19 +56,16 @@ struct QuickAccessKeyTests {
     }
 
     @Test func arrowsFollowTheStackDirection() {
-        // Bottom corners stack upward: ↑ goes to older panels.
         #expect(action(Code.upArrow, corner: .bottomLeft) == .next)
         #expect(action(Code.downArrow, corner: .bottomLeft) == .previous)
-        // Top corners stack downward.
         #expect(action(Code.downArrow, corner: .topRight) == .next)
         #expect(action(Code.upArrow, corner: .topRight) == .previous)
-        // Overflow columns grow toward the screen center.
         #expect(action(Code.rightArrow, corner: .bottomLeft) == .next)
         #expect(action(Code.leftArrow, corner: .bottomRight) == .next)
     }
 
     @Test func unmappedOrModifiedKeysPassThrough() {
-        #expect(action(8, "c") == nil) // plain c
+        #expect(action(8, "c") == nil)
         #expect(action(8, "c", [.command, .shift]) == nil)
         #expect(action(8, "c", [.command, .option]) == nil)
         #expect(action(0, "a", .command) == nil)
@@ -95,7 +89,6 @@ struct QuickAccessKeyTests {
     }
 }
 
-/// #130: arrow keys move the History selection through a row-major grid.
 @Suite("History keyboard navigation")
 struct HistoryGridMoveTests {
     private func move(_ index: Int?, _ direction: HistoryViewModel.GridMove, columns: Int = 4,
@@ -107,24 +100,23 @@ struct HistoryGridMoveTests {
         for direction in [HistoryViewModel.GridMove.left, .right, .above, .below] {
             #expect(move(nil, direction) == 0)
         }
-        #expect(move(42, .below) == 0) // a cursor that no longer exists
+        #expect(move(42, .below) == 0)
         #expect(move(nil, .below, count: 0) == nil)
     }
 
     @Test func leftAndRightStepAndStopAtTheEnds() {
         #expect(move(5, .right) == 6)
         #expect(move(5, .left) == 4)
-        #expect(move(3, .right) == 4) // wraps to the next row like reading order
+        #expect(move(3, .right) == 4)
         #expect(move(0, .left) == 0)
         #expect(move(9, .right) == 9)
     }
 
     @Test func upAndDownJumpARow() {
-        // 4 columns, 10 cells: rows 0-3, 4-7, 8-9.
         #expect(move(1, .below) == 5)
         #expect(move(5, .above) == 1)
-        #expect(move(2, .above) == 2) // top row stays
-        #expect(move(8, .below) == 8) // bottom row stays
+        #expect(move(2, .above) == 2)
+        #expect(move(8, .below) == 8)
     }
 
     @Test func downIntoAShorterLastRowLandsOnItsLastCell() {
@@ -143,7 +135,6 @@ struct HistoryGridMoveTests {
             reached.insert(index ?? -1)
         }
         #expect(reached == Set(0..<count))
-        // Down from the top-left walks column 0, then never leaves the grid.
         var row = 0
         for _ in 0..<count {
             row = move(row, .below, columns: columns, count: count) ?? -1
@@ -154,7 +145,7 @@ struct HistoryGridMoveTests {
     @Test func oneColumnMovesLikeAList() {
         #expect(move(2, .below, columns: 1, count: 4) == 3)
         #expect(move(2, .above, columns: 1, count: 4) == 1)
-        #expect(move(2, .below, columns: 0, count: 4) == 3) // bad column count treated as one
+        #expect(move(2, .below, columns: 0, count: 4) == 3)
     }
 
     @Test func columnCountMatchesTheAdaptiveGrid() {

@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Checks a built app's Info.plist (#77): CFBundleVersion is a real build number (not the
-# source plist's "1"), and CFBundleShortVersionString matches ScreenCapKit.version.
-# Also (#92): Sparkle.framework is embedded, and every SwiftPM resource bundle the app needs is in
-# Contents/Resources. Expected bundles are each `*.bundle` in BIN_DIR (the swift build output) plus
-# KeyboardShortcuts_KeyboardShortcuts.bundle, which the Shortcuts pane traps without.
-# Usage: scripts/check-bundle.sh [build/ScreenCap.app] [BIN_DIR]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,18 +33,13 @@ for name in $(printf '%s\n' "${expected[@]}" | sort -u); do
   [[ -f "$APP/Contents/Resources/$name/Info.plist" ]] || {
     echo "Resource bundle $name missing from Contents/Resources" >&2; fail=1; }
 done
-# #142: a read-only file makes `xattr -d com.apple.quarantine` fail on it.
 readonly_files="$(find "$APP" ! -type l ! -perm -u+w)"
 if [[ -n "$readonly_files" ]]; then
   echo "Files not user-writable (bundle.sh must chmod -R u+w):" >&2; echo "$readonly_files" >&2; fail=1
 fi
-# #146: an ad-hoc signature has no certificate, so its designated requirement must be its cdhash.
-# Anything weaker (e.g. `identifier "…"` alone) lets any ad-hoc app with our ID inherit our TCC grants.
-# Captured first: `cmd | grep -q` can SIGPIPE cmd, which pipefail turns into a false "no match".
 signature="$(codesign -dv "$APP" 2>&1 || true)"
 if [[ "$signature" == *$'\nSignature=adhoc'* ]]; then
   requirement="$(codesign -d -r- "$APP" 2>&1 | grep 'designated =>' || true)"
-  # Accept only complete cdhash terms, never a weaker alternative hidden in a disjunction (#153).
   cdhash_term='cdhash H"[[:xdigit:]]+"'
   cdhash_only="^(# )?designated => ${cdhash_term}([[:space:]]+or[[:space:]]+${cdhash_term})*$"
   if ! [[ "$requirement" =~ $cdhash_only ]]; then

@@ -11,7 +11,6 @@ struct DocumentEditingTests {
         var doc = document
         let ids = (1...4).map { doc.add(DocumentFixtures.counter($0, x: Double($0))) }
         doc.add(Annotation(kind: .ellipse(rect: CGRect(x: 0, y: 0, width: 5, height: 5))))
-        // z-order changes must not affect numbering.
         doc.sendToBack(ids[3])
         doc.remove(ids[1])
         #expect(DocumentFixtures.counterNumbers(doc) == [1, 2, 3])
@@ -41,7 +40,6 @@ struct DocumentEditingTests {
         #expect(doc.drawOrder.map(\.id) == [ids[1], ids[2], ids[0]])
         doc.sendToBack(ids[1])
         #expect(doc.drawOrder.map(\.id) == [ids[1], ids[2], ids[0]])
-        // Creation order is untouched.
         #expect(doc.annotations.map(\.id) == ids)
     }
 
@@ -109,9 +107,7 @@ struct DocumentEditingTests {
 
 @Suite("Resize by handle")
 struct ResizeHandleTests {
-    /// The bounds each of the eight box handles produces when dragged 40 px outward.
     static func dragged(_ rect: CGRect) -> [(name: String, target: CGRect)] {
-        // Edges moved outward by 40 px: (minX, minY) and (maxX, maxY) deltas per handle.
         let moves: [String: (min: CGPoint, max: CGPoint)] = [
             "topLeft": (CGPoint(x: -40, y: -40), .zero), "top": (CGPoint(x: 0, y: -40), .zero),
             "topRight": (CGPoint(x: 0, y: -40), CGPoint(x: 40, y: 0)), "right": (.zero, CGPoint(x: 40, y: 0)),
@@ -132,10 +128,8 @@ struct ResizeHandleTests {
             document.resize(id, to: target)
             let result = try #require(document.annotation(withID: id)?.kind)
             guard case let .counter(_, center, radius) = result else { Issue.record("not a counter"); continue }
-            // Grows to the full 40 px drag (radius 18 -> 38) and stays centered in the target.
             #expect(abs(radius - 38) < 1e-9, "\(name): radius \(radius)")
             #expect(abs(center.x - target.midX) < 1e-9 && abs(center.y - target.midY) < 1e-9, "\(name): \(center)")
-            // The dragged edge follows the pointer.
             let bounds = result.bounds
             if name.contains("right") || name.contains("Right") { #expect(abs(bounds.maxX - target.maxX) < 1e-9) }
             if name.contains("left") || name.contains("Left") { #expect(abs(bounds.minX - target.minX) < 1e-9) }

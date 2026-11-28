@@ -5,7 +5,6 @@ import Testing
 @Suite("Menu model")
 @MainActor
 struct MenuModelTests {
-    /// Records what the menu triggered.
     final class Recorder {
         var captures: [CaptureKind] = []
         var timers: [Int] = []

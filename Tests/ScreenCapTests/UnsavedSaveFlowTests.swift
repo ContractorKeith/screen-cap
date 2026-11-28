@@ -2,12 +2,9 @@ import AppKit
 @testable import ScreenCap
 import Testing
 
-// #97: Save in the unsaved-changes prompt must finish: the completion runs, the window closes,
-// and the quit gets exactly one terminate reply. Cancel replies false and a later quit still works.
 @Suite("Unsaved-changes Save completes")
 @MainActor
 struct UnsavedSaveFlowTests {
-    /// Stands in for `performSave(completion:)`: records each save and finishes it on demand.
     @MainActor
     final class FakeSaver {
         var pending: [@MainActor (Bool) -> Void] = []
@@ -19,7 +16,6 @@ struct UnsavedSaveFlowTests {
             pending.append(done)
         }
 
-        /// Finishes the saves started so far, as the async write would.
         func finish() {
             let finishing = pending
             pending.removeAll()
@@ -27,7 +23,6 @@ struct UnsavedSaveFlowTests {
         }
     }
 
-    /// An unsaved window whose prompt answers `answer`, then goes through the real flow.
     @MainActor
     final class FakeWindow: UnsavedQuitReviewable {
         var hasUnsavedChanges = true
@@ -54,7 +49,7 @@ struct UnsavedSaveFlowTests {
         var outcomes: [UnsavedOutcome] = []
         UnsavedChangesFlow.resolve(.saved, save: saver.save) { outcomes.append($0) }
         #expect(saver.saves == 1)
-        #expect(outcomes.isEmpty) // not before the write is done
+        #expect(outcomes.isEmpty)
         saver.finish()
         #expect(outcomes == [.saved])
 
@@ -77,9 +72,9 @@ struct UnsavedSaveFlowTests {
 
         #expect(reviewer.start { replies.append($0) } == .terminateLater)
         #expect(replies.isEmpty)
-        saver.finish() // first window's save
+        saver.finish()
         #expect(windows.map(\.asked) == [1, 1, 1])
-        saver.finish() // third window's save
+        saver.finish()
         #expect(replies == [true])
         #expect(saver.saves == 2)
         #expect(!reviewer.isReviewing)
@@ -95,7 +90,6 @@ struct UnsavedSaveFlowTests {
         #expect(replies == [false])
         #expect(!reviewer.isReviewing)
 
-        // A failed save also refuses the quit and frees the reviewer.
         window.answer = .saved
         saver.succeeds = false
         #expect(reviewer.start { replies.append($0) } == .terminateLater)
@@ -106,7 +100,6 @@ struct UnsavedSaveFlowTests {
         #expect(reviewer.start { replies.append($0) } == .terminateLater)
         saver.finish()
         #expect(replies == [false, false, true])
-        // Nothing unsaved now: the next quit goes through at once.
         #expect(reviewer.start { replies.append($0) } == .terminateNow)
         #expect(replies == [false, false, true])
     }

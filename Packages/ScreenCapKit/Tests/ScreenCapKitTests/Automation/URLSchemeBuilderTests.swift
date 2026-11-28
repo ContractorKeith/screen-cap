@@ -7,7 +7,6 @@ struct URLSchemeBuilderTests {
     static let region = Region(x: 10, y: 20.25, width: 300, height: 200, display: 2)
     static let spaced = URL(fileURLWithPath: "/tmp/My Shots/shot 1.jpg")
 
-    /// At least one value per command, covering optional parameters both given and omitted.
     static let commands: [AutomationCommand] = [
         .allInOne(region: nil),
         .allInOne(region: region),
@@ -41,7 +40,6 @@ struct URLSchemeBuilderTests {
         .addQuickAccessOverlay(file: reserved)
     ]
 
-    /// Query delimiters and escapes in a path (#61).
     static let reserved = URL(fileURLWithPath: "/Users/me/a&b=c+d#e%f.png")
 
     @Test(arguments: commands)

@@ -52,7 +52,6 @@ struct QuickAccessDeletionTests {
         #expect(await QuickAccessDeletion.run(deleteRecord: nil, fileURL: nil) { _ in } == nil)
     }
 
-    /// Every sidebar title fits beside its icon at the system font, so none truncates.
     @Test func settingsTitlesFitTheSidebar() {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         let iconAndInsets: CGFloat = 60
