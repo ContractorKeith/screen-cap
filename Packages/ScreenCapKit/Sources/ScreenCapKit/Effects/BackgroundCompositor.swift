@@ -1,9 +1,7 @@
-// Background tool: places a screenshot on a padded fill with rounded corners and a shadow.
 import CoreGraphics
 import Foundation
 
 extension Document.Alignment {
-    /// Fraction of extra space placed before the image on each axis (0, 0.5 or 1).
     var factors: CGPoint {
         switch self {
         case .topLeft: return CGPoint(x: 0, y: 0)
@@ -19,13 +17,7 @@ extension Document.Alignment {
     }
 }
 
-/// Composites a screenshot onto a `Document.Background`, growing the canvas to fit.
-///
-/// Two inputs the document model doesn't store are render-time options: per-edge `padding`
-/// (Auto Balance output; nil uses `background.padding` on every edge) and `aspectRatio`
-/// (width / height; the canvas only grows to reach it, never crops).
 public enum BackgroundCompositor {
-    /// Canvas size and the screenshot's frame (top-left pixels).
     public static func layout(
         imageSize: CGSize, background: Document.Background, padding: EffectsInsets? = nil,
         aspectRatio: CGFloat? = nil
@@ -50,8 +42,6 @@ public enum BackgroundCompositor {
         return (CGSize(width: width, height: height), CGRect(origin: origin, size: imageSize))
     }
 
-    /// Composites `image` onto `background`. Bundled and custom image fills are looked up by
-    /// name in `layers`; a missing one leaves the canvas transparent behind the screenshot.
     public static func render(
         _ image: CGImage, background: Document.Background, layers: [String: CGImage] = [:],
         padding: EffectsInsets? = nil, aspectRatio: CGFloat? = nil
@@ -72,13 +62,11 @@ public enum BackgroundCompositor {
 
         context.saveGState()
         if let shadow = background.shadow {
-            // Shadow offsets are in base space (y up); the model's offset is y down.
             context.setShadow(
                 offset: CGSize(width: shadow.offset.width, height: -shadow.offset.height),
                 blur: shadow.radius, color: shadow.color.cgColor
             )
         }
-        // The transparency layer lets the shadow follow the clipped, rounded image.
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         context.addPath(path)
         context.clip()
@@ -119,7 +107,6 @@ public enum BackgroundCompositor {
             colors: sorted.map(\.color.cgColor) as CFArray,
             locations: sorted.map { CGFloat($0.location) }
         ) else { return }
-        // Model convention: 0 = left to right, 90 = bottom to top. CG space here is y up.
         let radians = angle * .pi / 180
         let direction = CGVector(dx: cos(radians), dy: sin(radians))
         let half = (abs(rect.width * direction.dx) + abs(rect.height * direction.dy)) / 2

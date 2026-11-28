@@ -1,19 +1,14 @@
 import CoreGraphics
 import Foundation
 
-/// The four arrow styles. Heads scale with stroke width; the shaft stops inside the head so
-/// its cap never pokes past the point.
 enum ArrowPainter {
-    /// Head length and full base width for a given stroke width and arrow length.
     static func headSize(strokeWidth: Double, arrowLength: Double) -> (length: Double, width: Double) {
         let length = min(max(10, strokeWidth * 4), arrowLength * 0.6)
         return (length, length * 0.9)
     }
 
-    /// How far the shaft runs into the head, as a fraction of head length back from the tip.
     private static let shaftInset = 0.8
 
-    /// Stroke color and width for one arrow.
     struct Pen {
         var color: RGBAColor
         var width: Double
@@ -39,7 +34,6 @@ enum ArrowPainter {
             fillHead(tip: end, direction: unit, size: head, color: color, in: context)
             fillHead(tip: start, direction: back, size: head, color: color, in: context)
         case .tapered:
-            // Thick tapered: wider head, shaft grows from a thin tail to a wide base.
             let wide = (length: head.length * 1.2, width: max(head.width * 1.3, width * 3))
             let base = offset(end, unit, -wide.length * shaftInset)
             let normal = CGVector(dx: -unit.dy, dy: unit.dx)
@@ -58,7 +52,6 @@ enum ArrowPainter {
         }
     }
 
-    /// Quadratic curve through `control`; the head follows the tangent at the end.
     private static func drawCurved(start: CGPoint, control: CGPoint, end: CGPoint, pen: Pen,
                                    in context: CGContext) {
         let head = headSize(strokeWidth: pen.width, arrowLength: hypot(end.x - start.x, end.y - start.y))
@@ -67,8 +60,6 @@ enum ArrowPainter {
         let tangentLength = hypot(tangent.dx, tangent.dy)
         let unit = CGVector(dx: tangent.dx / tangentLength, dy: tangent.dy / tangentLength)
 
-        // Cut the curve where it is shaftInset * head length from the tip (bisection on t),
-        // then keep the first piece via de Casteljau so the shape is unchanged.
         let target = head.length * shaftInset
         var low = 0.0
         var high = 1.0
@@ -105,8 +96,6 @@ enum ArrowPainter {
         path.closeSubpath()
         AnnotationPainter.fill(path, color: color, in: context)
     }
-
-    // MARK: - Geometry
 
     private static func offset(_ point: CGPoint, _ vector: CGVector, _ distance: Double) -> CGPoint {
         CGPoint(x: point.x + vector.dx * distance, y: point.y + vector.dy * distance)

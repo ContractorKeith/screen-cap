@@ -1,7 +1,5 @@
 import Foundation
 
-/// An sRGB color with straight (non-premultiplied) alpha. Components are 0...1.
-/// A plain value type so the model stays `Sendable` and free of AppKit.
 public struct RGBAColor: Sendable, Equatable, Hashable, Codable {
     public var red: Double
     public var green: Double

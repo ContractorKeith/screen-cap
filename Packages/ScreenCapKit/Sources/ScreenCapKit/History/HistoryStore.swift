@@ -2,17 +2,14 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Errors from the capture history store.
 public enum HistoryError: Error, Equatable {
     case recordNotFound(UUID)
     case filesNotRemoved(paths: [String], removedIDs: [UUID])
     case thumbnailFailed
-    /// The History folder exists but this user can't write to it.
     case folderNotWritable(String)
 }
 
 extension HistoryError: LocalizedError {
-    /// Says what failed, for the "History isn't being saved" HUD (#113).
     public var errorDescription: String? {
         switch self {
         case .recordNotFound: "The capture isn't in History any more."
@@ -25,14 +22,10 @@ extension HistoryError: LocalizedError {
     }
 }
 
-/// On-disk capture history (PLAN §3.4): `<id>.png`, `<id>-thumb.png` and an `index.json`
-/// in one directory. The index is loaded once at init and kept in memory; every mutation
-/// rewrites it atomically, serialized by the actor.
 public actor HistoryStore {
     public static let indexFileName = "index.json"
     public static let defaultRetentionDays = 30
 
-    /// `~/Library/Application Support/ScreenCap/History`.
     public static var defaultDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("ScreenCap/History", isDirectory: true)
@@ -42,12 +35,8 @@ public actor HistoryStore {
     private let now: @Sendable () -> Date
     private var index: [CaptureRecord]
     private let onRemovalFailure: @Sendable (HistoryError) -> Void
-    /// Days to keep; nil keeps everything. Reads attempt to purge older files first (#86).
     public private(set) var retentionDays: Int?
 
-    /// Opens (or creates) the store, rebuilding a corrupt index and purging records older
-    /// than `retentionDays`. Pass `retentionDays: nil` to skip the auto-purge.
-    /// Startup and read-time removal failures go to `onRemovalFailure`; failed records stay indexed.
     public init(
         directory: URL = HistoryStore.defaultDirectory,
         retentionDays: Int? = HistoryStore.defaultRetentionDays,
@@ -70,9 +59,6 @@ public actor HistoryStore {
         self.retentionDays = retentionDays
     }
 
-    // MARK: - Adding
-
-    /// Stores `image` as `<id>.png` plus a 256px-wide `<id>-thumb.png` and indexes it.
     @discardableResult
     public func add(image: CGImage, kind: CaptureKind, metadata: CaptureMetadata = CaptureMetadata()) throws
         -> CaptureRecord {
@@ -102,15 +88,11 @@ public actor HistoryStore {
         return record
     }
 
-    // MARK: - Reading
-
     public func record(id: UUID) -> CaptureRecord? {
         purgeExpiredQuietly()
         return index.first { $0.id == id }
     }
 
-    /// Records newest first, optionally limited to one kind and to a case-insensitive
-    /// search over OCR text, app name and window title. A blank query matches everything.
     public func records(filter kind: CaptureKind? = nil, query: String? = nil) -> [CaptureRecord] {
         purgeExpiredQuietly()
         let trimmed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -121,7 +103,6 @@ public actor HistoryStore {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
-    /// Captures whose Quick Access overlay was closed, most recently closed first.
     public func recentlyClosed(limit: Int = 10) -> [CaptureRecord] {
         purgeExpiredQuietly()
         return Array(
@@ -132,32 +113,26 @@ public actor HistoryStore {
         )
     }
 
-    /// Total bytes used by the indexed captures and thumbnails.
     public func storageSize() -> Int64 {
         index.reduce(0) { $0 + Self.size(of: $1.fileURL) + Self.size(of: $1.thumbnailURL) }
     }
-
-    // MARK: - Updating
 
     @discardableResult
     public func setOCRText(id: UUID, text: String?) throws -> CaptureRecord {
         try update(id) { $0.ocrText = text }
     }
 
-    /// Records that the capture's Quick Access overlay was dismissed.
     @discardableResult
     public func markClosed(id: UUID) throws -> CaptureRecord {
         let date = now()
         return try update(id) { $0.closedAt = date }
     }
 
-    /// Clears `closedAt` so the capture can be shown in Quick Access again.
     @discardableResult
     public func restore(id: UUID) throws -> CaptureRecord {
         try update(id) { $0.closedAt = nil }
     }
 
-    /// Removes the capture's files and its index entry. Returns the record with `isDeleted` set.
     @discardableResult
     public func delete(id: UUID) throws -> CaptureRecord {
         guard let position = index.firstIndex(where: { $0.id == id }) else { throw HistoryError.recordNotFound(id) }
@@ -169,13 +144,11 @@ public actor HistoryStore {
         return record
     }
 
-    /// How many records `purge(olderThan: days)` would delete; for confirming first (#101).
     public func count(olderThan days: Int) -> Int {
         let cutoff = Self.cutoff(days: days, now: now())
         return index.count { $0.createdAt < cutoff }
     }
 
-    /// Deletes records older than `days`. Failed files stay indexed; the error includes removed IDs.
     @discardableResult
     public func purge(olderThan days: Int = HistoryStore.defaultRetentionDays) throws -> [UUID] {
         let result = Self.removeExpired(&index, days: days, now: now())
@@ -186,28 +159,22 @@ public actor HistoryStore {
         return result.removed
     }
 
-    /// Changes the retention window and purges right away.
     @discardableResult
     public func setRetention(days: Int?) throws -> [UUID] {
         retentionDays = days
         return try purgeExpired()
     }
 
-    /// Deletes records older than `retentionDays` (files and index). Run periodically while the
-    /// app stays open; failed removals remain available for retry.
     @discardableResult
     public func purgeExpired() throws -> [UUID] {
         guard let retentionDays else { return [] }
         return try purge(olderThan: retentionDays)
     }
 
-    // MARK: - Private
-
     private func purgeExpiredQuietly() {
         do { try purgeExpired() } catch let error as HistoryError {
             onRemovalFailure(error)
         } catch {
-            // Keep the remaining records available if the index cannot be written.
         }
     }
 
@@ -223,10 +190,7 @@ public actor HistoryStore {
     }
 }
 
-// MARK: - Index and file helpers
-
 extension HistoryStore {
-    /// On-disk shape of `index.json`.
     private struct IndexFile: Codable {
         var version: Int
         var records: [CaptureRecord]
@@ -251,8 +215,6 @@ extension HistoryStore {
         try data.write(to: directory.appendingPathComponent(indexFileName), options: .atomic)
     }
 
-    /// Reads `index.json`. A missing index is rebuilt from disk; an unreadable one is renamed
-    /// to `index.json.corrupt-<timestamp>` first so it can be inspected later.
     private static func loadIndex(in directory: URL, now: Date) throws -> [CaptureRecord] {
         let indexURL = directory.appendingPathComponent(indexFileName)
         if let data = try? Data(contentsOf: indexURL) {
@@ -267,8 +229,6 @@ extension HistoryStore {
         return records
     }
 
-    /// Turns every `<uuid>.png` in `directory` into a record of unknown kind,
-    /// regenerating missing thumbnails.
     private static func rebuildRecords(in directory: URL, now: Date) -> [CaptureRecord] {
         let files = (try? FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: [.creationDateKey]
@@ -292,7 +252,6 @@ extension HistoryStore {
         }
     }
 
-    /// Missing files already satisfy deletion; every other failure keeps the record retryable.
     private static func removeFiles(_ record: CaptureRecord) throws {
         for url in [record.fileURL, record.thumbnailURL] {
             do { try FileManager.default.removeItem(at: url) } catch {
@@ -304,7 +263,6 @@ extension HistoryStore {
         }
     }
 
-    /// Continue past locked captures, removing only successfully deleted records from the index.
     private static func removeExpired(_ records: inout [CaptureRecord], days: Int, now: Date)
         -> (removed: [UUID], failures: [String]) {
         let cutoff = cutoff(days: days, now: now)
@@ -325,7 +283,6 @@ extension HistoryStore {
         return (removed, failures)
     }
 
-    /// Size in bytes of a file, or of everything inside a directory (project packages).
     private static func size(of url: URL) -> Int64 {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .isDirectoryKey]
         guard let values = try? url.resourceValues(forKeys: keys) else { return 0 }

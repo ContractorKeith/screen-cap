@@ -1,13 +1,6 @@
-// Background Auto Balance (PLAN §5.5): padding that visually centers a screenshot's content.
 import CoreGraphics
 
 public enum AutoBalance {
-    /// Content bounding box in top-left image pixels, or nil if the image is all background.
-    ///
-    /// If the dominant border color is mostly transparent, content is any pixel with alpha at least
-    /// `alphaThreshold` (the default skips soft, semi-transparent window shadows). Otherwise content
-    /// is any pixel differing from the dominant border color by more than `tolerance` (0...255) in
-    /// some channel.
     public static func contentBounds(
         in image: CGImage, alphaThreshold: Double = 0.75, tolerance: Int = 16
     ) throws -> CGRect? {
@@ -37,12 +30,6 @@ public enum AutoBalance {
         )
     }
 
-    /// Per-edge padding that, added around `image`, centers its content on the canvas.
-    ///
-    /// Every edge gets at least `minimum` of total space around the content. When the final
-    /// composite shows a `shadow` (baked into a window capture or added by the compositor), the
-    /// content shifts against the shadow offset by half of it, since the shadow pulls visual
-    /// weight its way (usually down).
     public static func padding(
         for image: CGImage, shadow: Document.Shadow? = nil, minimum: CGFloat = 48
     ) throws -> EffectsInsets {
@@ -54,7 +41,6 @@ public enum AutoBalance {
         )
         let shift = CGPoint(x: (shadow?.offset.width ?? 0) / 2, y: (shadow?.offset.height ?? 0) / 2)
 
-        // Total space each side should have: equal on both sides of an axis, minus/plus the shift.
         let horizontal = max(minimum + abs(shift.x), margins.left + shift.x, margins.right - shift.x)
         let vertical = max(minimum + abs(shift.y), margins.top + shift.y, margins.bottom - shift.y)
         return EffectsInsets(
@@ -65,7 +51,6 @@ public enum AutoBalance {
         )
     }
 
-    /// Most common border color (RGBA, premultiplied bytes), quantized to absorb noise.
     static func dominantBorderColor(in bitmap: EffectsBitmap) -> [Int] {
         var counts: [UInt32: (count: Int, index: Int)] = [:]
         let pixels = bitmap.pixels

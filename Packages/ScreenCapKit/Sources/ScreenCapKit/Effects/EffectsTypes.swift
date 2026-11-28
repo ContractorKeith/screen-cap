@@ -1,15 +1,11 @@
-// Small value types and pixel helpers shared by the Effects module.
-// Colors, shadows, gradient stops, alignment and spotlight shapes come from the Document model.
 import CoreGraphics
 import Foundation
 
-/// Errors thrown by effect renderers.
 public enum EffectsError: Error, Equatable {
     case contextCreationFailed
     case imageCreationFailed
 }
 
-/// Per-edge distances in image pixels.
 public struct EffectsInsets: Equatable, Sendable {
     public var top: CGFloat
     public var left: CGFloat
@@ -30,7 +26,6 @@ public struct EffectsInsets: Equatable, Sendable {
     public static let zero = EffectsInsets(all: 0)
 }
 
-/// SplitMix64: tiny, fast, seedable PRNG so redaction output is reproducible for a given seed.
 struct EffectsRandom: RandomNumberGenerator {
     private var state: UInt64
 
@@ -46,14 +41,11 @@ struct EffectsRandom: RandomNumberGenerator {
         return value ^ (value >> 31)
     }
 
-    /// Uniform integer in `range` (inclusive).
     mutating func int(in range: ClosedRange<Int>) -> Int {
         Int.random(in: range, using: &self)
     }
 }
 
-/// An 8-bit RGBA (premultiplied, sRGB) bitmap context. Memory row 0 is the top row of the image,
-/// so `(x, y)` addressing uses top-left-origin pixel coordinates.
 struct EffectsBitmap {
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     static let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
@@ -74,7 +66,6 @@ struct EffectsBitmap {
         self.height = height
     }
 
-    /// A bitmap holding a copy of `image` at its native pixel size.
     init(image: CGImage) throws {
         try self.init(width: image.width, height: image.height)
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
@@ -83,16 +74,13 @@ struct EffectsBitmap {
     var bytesPerRow: Int { context.bytesPerRow }
 
     var pixels: UnsafeMutablePointer<UInt8> {
-        // Non-nil is checked in init.
         context.data.unsafelyUnwrapped.assumingMemoryBound(to: UInt8.self)
     }
 
-    /// Byte offset of pixel `(x, y)` in top-left coordinates.
     func offset(x: Int, y: Int) -> Int {
         y * bytesPerRow + x * 4
     }
 
-    /// Converts a top-left-origin rect to Core Graphics' bottom-left-origin space.
     func cgRect(_ rect: CGRect) -> CGRect {
         CGRect(x: rect.minX, y: CGFloat(height) - rect.maxY, width: rect.width, height: rect.height)
     }
@@ -104,7 +92,6 @@ struct EffectsBitmap {
 }
 
 extension Annotation.SpotlightShape {
-    /// The shape's path in Core Graphics space for a bitmap of the given height.
     func cgPath(in bitmap: EffectsBitmap) -> CGPath {
         switch self {
         case .rect(let rect):

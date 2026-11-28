@@ -1,6 +1,5 @@
 import Foundation
 
-/// Readable messages instead of "ProjectFileError error 4" in HUDs and logs (#113).
 extension ProjectFileError: LocalizedError {
     public var errorDescription: String? {
         switch self {

@@ -1,9 +1,6 @@
 import CoreGraphics
 import Foundation
 
-// DocumentEditing: the mutations the editor performs on a Document.
-// Each is a plain value mutation, so callers wrap them in UndoStack.record.
-
 extension Document {
     public func index(of id: UUID) -> Int? {
         annotations.firstIndex { $0.id == id }
@@ -13,7 +10,6 @@ extension Document {
         index(of: id).map { annotations[$0] }
     }
 
-    /// Number the next counter should get: one past the highest existing counter.
     public var nextCounterNumber: Int {
         let numbers = annotations.compactMap { annotation -> Int? in
             if case let .counter(number, _, _) = annotation.kind { return number }
@@ -22,7 +18,6 @@ extension Document {
         return (numbers.max() ?? 0) + 1
     }
 
-    /// Appends `annotation` on top of everything else and returns its id.
     @discardableResult
     public mutating func add(_ annotation: Annotation) -> UUID {
         var annotation = annotation
@@ -31,8 +26,6 @@ extension Document {
         return annotation.id
     }
 
-    /// Removes the annotations with the given ids, then renumbers the remaining counters
-    /// 1...n in creation order so the sequence stays gap-free.
     public mutating func remove(_ ids: Set<UUID>) {
         let before = annotations.count
         annotations.removeAll { ids.contains($0.id) }
@@ -43,7 +36,6 @@ extension Document {
         remove([id])
     }
 
-    /// Renumbers counters 1...n in creation (array) order.
     public mutating func renumberCounters() {
         var next = 1
         for index in annotations.indices {
@@ -54,7 +46,6 @@ extension Document {
         }
     }
 
-    /// Translates an annotation by `offset` pixels.
     public mutating func move(_ id: UUID, by offset: CGSize) {
         guard let index = index(of: id) else { return }
         annotations[index].kind = annotations[index].kind.mapped {
@@ -62,10 +53,6 @@ extension Document {
         }
     }
 
-    /// Scales an annotation so its bounds become `newBounds`.
-    /// Zero-width or zero-height bounds (a horizontal line) keep that axis's scale at 1.
-    /// Kinds with a uniform size (a counter's radius) take the scale of the axis that changed,
-    /// so a side handle grows them; when both axes change they take the smaller scale.
     public mutating func resize(_ id: UUID, to newBounds: CGRect) {
         guard let index = index(of: id) else { return }
         let old = annotations[index].kind.bounds
@@ -81,12 +68,10 @@ extension Document {
         }
     }
 
-    /// Moves one step up in draw order (swaps with the annotation just above it).
     public mutating func bringForward(_ id: UUID) {
         shiftInDrawOrder(id, by: 1)
     }
 
-    /// Moves one step down in draw order.
     public mutating func sendBackward(_ id: UUID) {
         shiftInDrawOrder(id, by: -1)
     }
@@ -99,8 +84,6 @@ extension Document {
         shiftInDrawOrder(id, by: -annotations.count)
     }
 
-    /// Copies an annotation with a new id, offset by `offset`, placed on top. A duplicated
-    /// counter takes the next number. Returns the new id.
     @discardableResult
     public mutating func duplicate(_ id: UUID, offset: CGSize = CGSize(width: 16, height: 16)) -> UUID? {
         guard var copy = annotation(withID: id) else { return nil }
@@ -116,7 +99,6 @@ extension Document {
         annotations.map(\.zIndex).max() ?? -1
     }
 
-    /// Reorders draw order and rewrites zIndex as 0..<n so it stays dense.
     private mutating func shiftInDrawOrder(_ id: UUID, by steps: Int) {
         var order = drawOrder.map(\.id)
         guard let from = order.firstIndex(of: id) else { return }

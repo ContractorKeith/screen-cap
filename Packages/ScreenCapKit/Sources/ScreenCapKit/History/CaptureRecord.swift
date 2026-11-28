@@ -1,7 +1,5 @@
 import Foundation
 
-/// What produced a capture. A string-backed struct rather than an enum so new kinds
-/// (screen recordings in phase 2, PLAN §10) decode in older builds instead of failing.
 public struct CaptureKind: RawRepresentable, Hashable, Codable, Sendable, CustomStringConvertible {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -12,7 +10,6 @@ public struct CaptureKind: RawRepresentable, Hashable, Codable, Sendable, Custom
     public static let scrolling = CaptureKind(rawValue: "scrolling")
     public static let text = CaptureKind(rawValue: "text")
     public static let pinnedImport = CaptureKind(rawValue: "pinned-import")
-    /// Used when a record is rebuilt from a file on disk with no index entry.
     public static let unknown = CaptureKind(rawValue: "unknown")
 
     public var description: String { rawValue }
@@ -27,9 +24,7 @@ public struct CaptureKind: RawRepresentable, Hashable, Codable, Sendable, Custom
     }
 }
 
-/// Optional facts about a capture supplied by the caller when it is added to history.
 public struct CaptureMetadata: Sendable, Equatable {
-    /// Backing scale of the display the capture came from (2 on Retina).
     public var scale: Double
     public var ocrText: String?
     public var appName: String?
@@ -43,7 +38,6 @@ public struct CaptureMetadata: Sendable, Equatable {
     }
 }
 
-/// One entry in capture history (PLAN §3.4). Media-type-agnostic: `kind` says what it is.
 public struct CaptureRecord: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var kind: CaptureKind
@@ -51,15 +45,12 @@ public struct CaptureRecord: Codable, Equatable, Identifiable, Sendable {
     public var pixelWidth: Int
     public var pixelHeight: Int
     public var scale: Double
-    /// The stored image, or a `.screencap` project package.
     public var fileURL: URL
     public var thumbnailURL: URL
     public var ocrText: String?
     public var appName: String?
     public var windowTitle: String?
-    /// When the Quick Access overlay was dismissed; nil while open or once restored (PLAN §3.2).
     public var closedAt: Date?
-    /// True on a record returned from `HistoryStore.delete(id:)`; its files are gone.
     public var isDeleted: Bool
 
     public init(
@@ -92,7 +83,6 @@ public struct CaptureRecord: Codable, Equatable, Identifiable, Sendable {
         self.isDeleted = isDeleted
     }
 
-    /// Case- and diacritic-insensitive match against OCR text, app name and window title.
     func matches(query: String) -> Bool {
         [ocrText, appName, windowTitle].contains { field in
             guard let field else { return false }

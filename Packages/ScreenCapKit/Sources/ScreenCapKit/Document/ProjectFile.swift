@@ -3,47 +3,31 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Errors from reading or writing a `.screencap` package.
 public enum ProjectFileError: Error, Equatable {
-    /// `document.json` was written by a newer (or invalid) schema this build can't read.
     case unsupportedSchemaVersion(found: Int, supported: Int)
-    /// A required file is missing from the package (path relative to the package root).
     case missingFile(String)
-    /// A layer name is empty or contains path characters.
     case invalidLayerName(String)
-    /// The document references a layer with no image.
     case missingLayer(String)
     case imageEncodingFailed(String)
     case imageDecodingFailed(String)
     case invalidGeometry(String)
 }
 
-/// Contents of a `.screencap` package once read.
 public struct ProjectContents: Sendable {
     public var document: Document
     public var baseImage: CGImage
-    /// Layer images keyed by layer name (file name without `.png`).
     public var layers: [String: CGImage]
     public var preview: CGImage?
 }
 
-/// Reads and writes `.screencap` document packages (PLAN §5.3, docs/file-format.md).
 public enum ProjectFile {
     public static let fileExtension = "screencap"
     public static let documentFileName = "document.json"
     public static let baseFileName = "base.png"
     public static let previewFileName = "preview.png"
     public static let layersDirectoryName = "layers"
-    /// Longest edge of the generated preview, in pixels.
     public static let previewMaxPixels = 512
 
-    /// Writes the package atomically: everything goes into a temporary directory on the same
-    /// volume, which then replaces (or becomes) `url`. A failed write leaves `url` untouched.
-    /// - Parameters:
-    ///   - preview: Flattened render for Quick Look. When nil, a downscaled base image is used.
-    ///   - bakeRedactions: Flatten blur, pixelate and objects marked `redaction == true` into
-    ///     `base.png` first (see `bakingRedactions`),
-    ///     so the package never holds the pixels they hide. On by default; only tests turn it off.
     public static func write(
         _ document: Document,
         baseImage: CGImage,
@@ -95,7 +79,6 @@ public enum ProjectFile {
         }
     }
 
-    /// Reads a package. Throws `ProjectFileError.unsupportedSchemaVersion` for newer files.
     public static func read(from url: URL) throws -> ProjectContents {
         let data: Data
         do {
@@ -123,23 +106,10 @@ public enum ProjectFile {
         return ProjectContents(document: document, baseImage: base, layers: layers, preview: preview)
     }
 
-    // MARK: - Redaction baking
-
-    /// True if `document` has a blur, pixelate or object marked as a redaction that saving will
-    /// bake into `base.png`. Automatic flags (`redaction == nil`) don't count; resolve them first
-    /// with `Document.resolvingRedactions(textLines:)`.
     public static func containsRedactions(_ document: Document) -> Bool {
         document.annotations.contains(where: \.isBakedRedaction)
     }
 
-    /// Flattens every blur, pixelate and object marked as a redaction into the base image,
-    /// together with any object drawn beneath one and overlapping it (directly or through another
-    /// baked object), so neither
-    /// the hidden pixels nor a hidden object's data survive in the package. Objects above the
-    /// redactions stay editable. Layers no longer referenced are dropped.
-    ///
-    /// Trade-off: baked objects can't be moved or removed after the project is reopened, and
-    /// parts of them outside the base image (over background padding) are clipped.
     public static func bakingRedactions(
         _ document: Document,
         baseImage: CGImage,
@@ -150,7 +120,6 @@ public enum ProjectFile {
             return ProjectContents(document: document, baseImage: baseImage, layers: layers, preview: nil)
         }
 
-        // Walk top to bottom, growing the covered region from each redaction downward.
         var covered: [CGRect] = []
         var baked = Set<UUID>()
         for annotation in document.drawOrder.reversed() {
@@ -175,17 +144,13 @@ public enum ProjectFile {
                                preview: nil)
     }
 
-    /// Decodes `document.json`, rejecting schema versions newer than `Document.currentSchemaVersion`.
     public static func decodeDocument(_ data: Data) throws -> Document {
         try JSONDecoder().decode(Document.self, from: data)
     }
 
-    /// Layer names become file names, so keep them to one safe path component.
     public static func isValidLayerName(_ name: String) -> Bool {
         !name.isEmpty && !name.hasPrefix(".") && !name.contains("/") && !name.contains(":")
     }
-
-    // MARK: - PNG helpers
 
     static func writePNG(_ image: CGImage, to url: URL) throws {
         guard let destination = CGImageDestinationCreateWithURL(
@@ -205,7 +170,6 @@ public enum ProjectFile {
         return image
     }
 
-    /// Returns `image` scaled so its longest edge is at most `maxPixels`.
     static func downscaled(_ image: CGImage, maxPixels: Int) throws -> CGImage {
         let longest = max(image.width, image.height)
         guard longest > maxPixels else { return image }
@@ -232,7 +196,6 @@ private extension Annotation {
         }
     }
 
-    /// Geometry bounds grown by stroke and shadow, roughly what the object paints.
     var paintedBounds: CGRect {
         let bounds = kind.bounds
         guard !bounds.isNull else { return bounds }
