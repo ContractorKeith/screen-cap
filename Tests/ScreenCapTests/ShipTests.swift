@@ -1,6 +1,7 @@
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("Updater configuration")
@@ -78,8 +79,8 @@ struct PermissionRegrantTests {
         #expect(!PermissionRegrant.wasUpdated(granted: true, grantedBuild: "52", currentBuild: "53"))
     }
 
-    @Test func recordsOnlyWhenGranted() {
-        let suite = TemporaryDefaults()
+    @Test func recordsOnlyWhenGranted() throws {
+        let suite = try TemporaryDefaults()
         defer { suite.remove() }
         PermissionRegrant.record(granted: false, defaults: suite.store)
         #expect(suite.store.string(forKey: PermissionRegrant.grantedBuildKey) == nil)

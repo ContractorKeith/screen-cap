@@ -20,7 +20,7 @@ struct RepetitiveScrollTests {
         var previousTop = 0
         for top in tops {
             await stitcher.setExpectedStep(posted(previousTop, top))
-            outcomes.append(await stitcher.append(frame: TextScrollFixtures.frame(page, at: top)))
+            outcomes.append(try await stitcher.append(frame: TextScrollFixtures.frame(page, at: top)))
             previousTop = top
         }
         let image = try #require(await stitcher.finish())
@@ -68,7 +68,7 @@ struct RepetitiveScrollTests {
     func uniqueRowsHandScroll(usesVision: Bool) async throws {
         let tops = TextScrollFixtures.handScroll
         let result = try await run(TextScrollFixtures.unique, tops: tops, usesVision: usesVision)
-        expectFaithful(result, page: TextScrollFixtures.unique, end: 2219, complete: true)
+        try expectFaithful(result, page: TextScrollFixtures.unique, end: 2219, complete: true)
     }
 
     @Test(arguments: [true, false])
@@ -77,7 +77,7 @@ struct RepetitiveScrollTests {
         #expect(result.height == 5016, "\(result.outcomes)")
         #expect(result.segments.count == 5)
         #expect(result.outcomes.contains(.ambiguous))
-        expectFaithful(result, page: TextScrollFixtures.terminal, end: 3600, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.terminal, end: 3600, complete: false)
     }
 
     @Test(arguments: [true, false])
@@ -85,7 +85,7 @@ struct RepetitiveScrollTests {
         let result = try await run(TextScrollFixtures.terminal, tops: TextScrollFixtures.handScroll,
                                    usesVision: usesVision)
         #expect(result.height == 3354, "\(result.outcomes)")
-        expectFaithful(result, page: TextScrollFixtures.terminal, end: 2219, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.terminal, end: 2219, complete: false)
     }
 
     @Test(arguments: [true, false])
@@ -94,7 +94,7 @@ struct RepetitiveScrollTests {
                                    usesVision: usesVision)
         #expect(result.outcomes.dropFirst().allSatisfy { $0 == .ambiguous }, "\(result.outcomes)")
         #expect(result.height == 600 + result.seam + 600)
-        expectFaithful(result, page: TextScrollFixtures.table, end: 2219, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.table, end: 2219, complete: false)
     }
 
     @Test func tableManualEvenStepsGuessesNothing() async throws {
@@ -105,7 +105,7 @@ struct RepetitiveScrollTests {
 
     @Test(arguments: [true, false])
     func autoScrollUsesThePostedDistance(usesVision: Bool) async throws {
-        for page in [TextScrollFixtures.terminal, TextScrollFixtures.table] {
+        for page in try [TextScrollFixtures.terminal, TextScrollFixtures.table] {
             let result = try await run(page, tops: Self.even, posted: { $1 - $0 }, usesVision: usesVision)
             expectFaithful(result, page: page, end: 3600, complete: true)
         }
@@ -118,7 +118,7 @@ struct RepetitiveScrollTests {
                                    usesVision: usesVision)
         #expect(result.height == 1098, "\(result.outcomes)")
         #expect(result.segments.reduce(0) { $0 + $1.count } <= 1600, "rows repeated after a seam")
-        expectFaithful(result, page: TextScrollFixtures.terminal, end: 1600, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.terminal, end: 1600, complete: false)
     }
 
     @Test(arguments: [true, false])
@@ -126,7 +126,7 @@ struct RepetitiveScrollTests {
         let tops = TextScrollFixtures.positions([560, 560, 560, 560])
         let result = try await run(TextScrollFixtures.unique, tops: tops, usesVision: usesVision)
         #expect(result.outcomes == [.started] + Array(repeating: .appended(lines: 560), count: 4))
-        expectFaithful(result, page: TextScrollFixtures.unique, end: 2840, complete: true)
+        try expectFaithful(result, page: TextScrollFixtures.unique, end: 2840, complete: true)
     }
 
     @Test(arguments: [true, false])
@@ -134,7 +134,7 @@ struct RepetitiveScrollTests {
         let tops = TextScrollFixtures.positions([560, 560, 560, 560])
         let result = try await run(TextScrollFixtures.terminal, tops: tops, usesVision: usesVision)
         #expect(result.height == 1764, "\(result.outcomes)")
-        expectFaithful(result, page: TextScrollFixtures.terminal, end: 2840, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.terminal, end: 2840, complete: false)
     }
 
     @Test(arguments: [true, false])
@@ -144,7 +144,7 @@ struct RepetitiveScrollTests {
         #expect(result.outcomes == [.started, .appended(lines: 100), .unrelated])
         #expect(result.height == 700 + result.seam + 600)
         #expect(result.segments.count == 2)
-        expectFaithful(result, page: TextScrollFixtures.unique, end: 1400, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.unique, end: 1400, complete: false)
     }
 
     @Test(arguments: [true, false])
@@ -152,6 +152,6 @@ struct RepetitiveScrollTests {
         let tops = TextScrollFixtures.positions([700, 100, 100, 700, 100])
         let result = try await run(TextScrollFixtures.unique, tops: tops, usesVision: usesVision)
         #expect(result.height == 600 + 2 * result.seam + 800 + 700)
-        expectFaithful(result, page: TextScrollFixtures.unique, end: 2300, complete: false)
+        try expectFaithful(result, page: TextScrollFixtures.unique, end: 2300, complete: false)
     }
 }

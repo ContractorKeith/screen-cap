@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 @testable import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("Auto-scroll on repetitive content")
@@ -38,8 +39,8 @@ struct AutoScrollStitchTests {
         var stillFrames = 0
         while stillFrames < 2 {
             await stitcher.setExpectedStep(distance > 0 ? distance : nil, unit: posted)
-            let outcome = await stitcher.append(frame: Self.frame(page, top: top, viewport: viewport, noise: noise,
-                                                                  knob: knob))
+            let outcome = try await stitcher.append(frame: Self.frame(page, top: top, viewport: viewport,
+                                                                      noise: noise, knob: knob))
             outcomes.append(outcome)
             switch outcome {
             case .started, .appended, .gapDetected: distance = 0
@@ -59,7 +60,7 @@ struct AutoScrollStitchTests {
     }
 
     static func frame(_ page: [Line], top: Int, viewport: Int, noise: UInt32 = 0x0001_0101,
-                      knob: Bool = false) -> CGImage {
+                      knob: Bool = false) throws -> CGImage {
         let width = page[0].count
         var pixels = [UInt32](repeating: 0, count: width * viewport)
         let knobLength = viewport / 3
@@ -68,9 +69,10 @@ struct AutoScrollStitchTests {
         let tiled = (0..<64 * width).map { dither[($0 / width) * 64 + $0 % width % 64] & noise }
         pixels.withUnsafeMutableBufferPointer { output in
             tiled.withUnsafeBufferPointer { tiled in
+                guard let outputBase = output.baseAddress, let tiledBase = tiled.baseAddress else { return }
                 for row in 0..<viewport {
-                    let out = output.baseAddress! + row * width // swiftlint:disable:this force_unwrapping
-                    let mask = tiled.baseAddress! + (row % 64) * width // swiftlint:disable:this force_unwrapping
+                    let out = outputBase + row * width
+                    let mask = tiledBase + (row % 64) * width
                     page[top + row].withUnsafeBufferPointer { line in
                         for column in 0..<width { out[column] = line[column] ^ mask[column] }
                     }
@@ -79,16 +81,7 @@ struct AutoScrollStitchTests {
                 }
             }
         }
-        let data = pixels.withUnsafeBytes { Data($0) }
-        // swiftlint:disable force_unwrapping
-        return CGImage(
-            width: width, height: viewport, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-            provider: CGDataProvider(data: data as CFData)!, decode: nil, shouldInterpolate: false,
-            intent: .defaultIntent
-        )!
-        // swiftlint:enable force_unwrapping
+        return try FixtureImages.image(width: width, height: viewport, pixels: pixels)
     }
 
     static let dither: [UInt32] = {
@@ -115,7 +108,7 @@ struct AutoScrollStitchTests {
         let posted = Int.random(in: (50 * ratio.1 + ratio.0 - 1) / ratio.0...400 * ratio.1 / ratio.0,
                                 using: &random)
         let moved = posted * ratio.0 / ratio.1
-        let page = TerminalPage.repeating
+        let page = try TerminalPage.repeating
         let run = try await Self.autoScroll(page, viewport: 600, posted: posted, moved: moved)
         #expect((50...400).contains(moved), "seed \(seed)")
         Self.expectExact(run, page: page)
@@ -127,7 +120,7 @@ struct AutoScrollStitchSlowTests {
     typealias Line = ScrollFixtures.Line
 
     @Test func issueFixtureStitchesEveryRowOnce() async throws {
-        let page = TerminalPage.issue
+        let page = try TerminalPage.issue
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: 1560, posted: 240, moved: 360)
         #expect(run.measuredScale == 1.5)
         #expect(!run.outcomes.contains(.ambiguous) && !run.outcomes.contains(.unrelated), "\(run.outcomes)")
@@ -150,7 +143,7 @@ struct AutoScrollStitchSlowTests {
 
     @Test(arguments: [(15, false), (12, true)])
     func jumpIsNeverRepeated(frame: Int, overlapHasMarker: Bool) async throws {
-        let page = TerminalPage.issue
+        let page = try TerminalPage.issue
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: 1560, posted: 240, moved: 360,
                                                              jumps: [frame: 1000])
         let source = page.map(AutoScrollStitchTests.rowHash)
@@ -177,7 +170,7 @@ struct AutoScrollStitchSlowTests {
         let posted = Int.random(in: (50 * ratio.1 + ratio.0 - 1) / ratio.0...400 * ratio.1 / ratio.0,
                                 using: &random)
         let moved = posted * ratio.0 / ratio.1
-        let page = TerminalPage.repeatingFull
+        let page = try TerminalPage.repeatingFull
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: 600, posted: posted, moved: moved)
         #expect((50...400).contains(moved))
         AutoScrollStitchTests.expectExact(run, page: page)
@@ -191,21 +184,29 @@ enum TerminalPage {
                              + "else echo \"\\$ make test\"; fi; done"]
         + Array(repeating: "", count: 20)
 
-    static let issue: [Line] = render(header + output(1...300) + ["", "~  v3.11.8", "> "], width: 1000)
+    private static let issueLines = Result {
+        try render(header + output(1...300) + ["", "~  v3.11.8", "> "], width: 1000)
+    }
+
+    static var issue: [Line] { get throws { try issueLines.get() } }
 
     static let markerRows: [Int] = (1...300).filter { $0 % 25 == 0 }.map { header.count + $0 - 1 }
 
-    static func repeating(unique: Int, output count: Int) -> [Line] {
-        render(
+    static func repeating(unique: Int, output count: Int) throws -> [Line] {
+        try render(
             (0..<unique).map { "Session \($0): \($0 * 7919 % 1000) ok" } + output(1...count)
                 + (0..<unique).map { "Summary \($0): \($0 * 104_729 % 1000)" },
             width: 400
         )
     }
 
-    static let repeating: [Line] = repeating(unique: 20, output: 50)
+    private static let repeatingLines = Result { try repeating(unique: 20, output: 50) }
 
-    static let repeatingFull: [Line] = repeating(unique: 20, output: 80)
+    private static let repeatingFullLines = Result { try repeating(unique: 20, output: 80) }
+
+    static var repeating: [Line] { get throws { try repeatingLines.get() } }
+
+    static var repeatingFull: [Line] { get throws { try repeatingFullLines.get() } }
 
     typealias Line = ScrollFixtures.Line
 
@@ -213,14 +214,9 @@ enum TerminalPage {
         range.map { $0 % 25 == 0 ? "== build \($0) ==" : "$ make test" }
     }
 
-    static func render(_ lines: [String], width: Int) -> [Line] {
+    static func render(_ lines: [String], width: Int) throws -> [Line] {
         let height = lines.count * rowHeight
-        // swiftlint:disable force_unwrapping
-        let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )!
-        // swiftlint:enable force_unwrapping
+        let context = try FixtureImages.context(width: width, height: height)
         context.setFillColor(CGColor(red: 30 / 255, green: 30 / 255, blue: 30 / 255, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let font = CTFontCreateWithName("Menlo" as CFString, 24, nil)
@@ -234,7 +230,6 @@ enum TerminalPage {
             context.textPosition = CGPoint(x: 20, y: CGFloat(height - (index + 1) * rowHeight) + 8)
             CTLineDraw(line, context)
         }
-        // swiftlint:disable:next force_unwrapping
-        return ScrollFixtures.lines(of: context.makeImage()!, axis: .vertical)
+        return ScrollFixtures.lines(of: try FixtureImages.image(from: context), axis: .vertical)
     }
 }

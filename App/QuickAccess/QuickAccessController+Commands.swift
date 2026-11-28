@@ -189,7 +189,11 @@ extension QuickAccessController {
                 return
             }
         }
-        Task { await delete(item); focusAfterRemoving(item, at: refocus) }
+        lastDeletion = Task { await delete(item); focusAfterRemoving(item, at: refocus) }
+    }
+
+    func deletionSettled() async {
+        await lastDeletion?.value
     }
 
     private func delete(_ item: QuickAccessItem) async {

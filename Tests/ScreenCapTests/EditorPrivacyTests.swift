@@ -3,6 +3,7 @@ import CoreText
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("Editor quit, redaction and save names", .serialized)
@@ -40,7 +41,7 @@ struct EditorPrivacyTests {
         await model.detectedTextLines()
         #expect(model.isRedaction(try #require(model.document.annotation(withID: bar))))
         #expect(model.unmarkedOpaqueCovers.map(\.id) == [swatch])
-        let defaults = TemporaryDefaults()
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         #expect(model.needsRedactionBakeConfirmation(defaults: defaults.store))
 

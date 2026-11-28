@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 private actor FakeFrameSource: ScrollingFrameSource {
@@ -12,7 +13,7 @@ private actor FakeFrameSource: ScrollingFrameSource {
     private var tops: [Int]
     private let page: CGImage
 
-    init(tops: [Int]) {
+    init(tops: [Int]) throws {
         self.tops = tops
         var random = SystemRandomNumberGenerator()
         let width = 120
@@ -20,14 +21,7 @@ private actor FakeFrameSource: ScrollingFrameSource {
         let pixels = (0..<width * height).map { _ in
             UInt32.random(in: 0...UInt32.max, using: &random) | 0xff00_0000
         }
-        let data = pixels.withUnsafeBytes { Data($0) }
-        // swiftlint:disable force_unwrapping
-        page = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                       provider: CGDataProvider(data: data as CFData)!, decode: nil, shouldInterpolate: false,
-                       intent: .defaultIntent)!
-        // swiftlint:enable force_unwrapping
+        page = try FixtureImages.image(width: width, height: height, pixels: pixels)
     }
 
     func captureArea(pointRect: CGRect) async throws -> CapturedImage {
@@ -43,13 +37,13 @@ private actor FakeFrameSource: ScrollingFrameSource {
 struct ScrollingFailureTests {
     private let region = CGRect(x: 10, y: 20, width: 120, height: 300)
 
-    private func collector(_ tops: [Int], maxLength: Int = 10_000) -> ScrollingFrameCollector {
-        ScrollingFrameCollector(source: FakeFrameSource(tops: tops), region: region, axis: .vertical,
-                                maxLength: maxLength)
+    private func collector(_ tops: [Int], maxLength: Int = 10_000) throws -> ScrollingFrameCollector {
+        try ScrollingFrameCollector(source: FakeFrameSource(tops: tops), region: region, axis: .vertical,
+                                    maxLength: maxLength)
     }
 
-    @Test func failureOnTheFirstFrameReportsTheCause() async {
-        let frames = collector([])
+    @Test func failureOnTheFirstFrameReportsTheCause() async throws {
+        let frames = try collector([])
         #expect(await frames.grab { _ in nil } == nil)
         #expect(frames.failure != nil)
         guard case let .failed(problem) = await frames.finish() else {
@@ -60,7 +54,7 @@ struct ScrollingFailureTests {
     }
 
     @Test func failurePartwayDeliversWhatWasStitched() async throws {
-        let frames = collector([0, 100, 200])
+        let frames = try collector([0, 100, 200])
         for _ in 0..<3 { #expect(await frames.grab { _ in nil } != nil) }
         #expect(await frames.grab { _ in nil } == nil)
         #expect(await frames.grab { _ in nil } == nil)
@@ -74,8 +68,8 @@ struct ScrollingFailureTests {
         #expect(!gapMarked)
     }
 
-    @Test func cleanStopHasNoProblem() async {
-        let frames = collector([0, 100])
+    @Test func cleanStopHasNoProblem() async throws {
+        let frames = try collector([0, 100])
         _ = await frames.grab { _ in nil }
         _ = await frames.grab { _ in nil }
         guard case let .image(image, problem, _) = await frames.finish() else {
@@ -86,8 +80,8 @@ struct ScrollingFailureTests {
         #expect(problem == nil)
     }
 
-    @Test func stopAfterAFlickKeepsTheLastScreen() async {
-        let frames = collector([0, 600])
+    @Test func stopAfterAFlickKeepsTheLastScreen() async throws {
+        let frames = try collector([0, 600])
         #expect(await frames.grab { _ in nil } == .started)
         #expect(await frames.grab { _ in nil } == .unrelated)
         guard case let .image(image, problem, gapMarked) = await frames.finish() else {
@@ -99,8 +93,9 @@ struct ScrollingFailureTests {
         #expect(image.cgImage.height == 300 + 2 + 300)
     }
 
-    @Test func nothingCapturedIsNothingToReport() async {
-        #expect(await collector([0]).finish() == nil)
+    @Test func nothingCapturedIsNothingToReport() async throws {
+        let frames = try collector([0])
+        #expect(await frames.finish() == nil)
     }
 
     @Test func sessionFailureKeepsTheCapture() {

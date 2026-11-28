@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("AppSettings")
@@ -126,7 +127,7 @@ struct AppSettingsTests {
     }
 
     @Test func userDefaultsStoreRoundTrips() throws {
-        let temporary = TemporaryDefaults()
+        let temporary = try TemporaryDefaults()
         defer { temporary.remove() }
         let suite = temporary.name
         let written = AppSettings(store: UserDefaultsSettingsStore(suiteName: suite))

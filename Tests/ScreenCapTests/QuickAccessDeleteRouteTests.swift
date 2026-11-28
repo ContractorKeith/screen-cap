@@ -66,8 +66,8 @@ struct QuickAccessDeleteRouteTests {
             try? FileManager.default.removeItem(at: directory)
         }
 
-        func settle() async throws {
-            try await Task.sleep(for: .milliseconds(50))
+        func settle() async {
+            await controller.deletionSettled()
         }
     }
 
@@ -83,7 +83,7 @@ struct QuickAccessDeleteRouteTests {
             return answer
         }
         try route.send(to: fixture.controller, item: fixture.item)
-        try await fixture.settle()
+        await fixture.settle()
         #expect(promptCount == 1)
         #expect(fixture.controller.items.contains { $0 === fixture.item } == !answer)
         #expect(await fixture.history.records().isEmpty == answer)
@@ -103,7 +103,7 @@ struct QuickAccessDeleteRouteTests {
         var promptCount = 0
         fixture.controller.askDelete = { promptCount += 1; return false }
         try route.send(to: fixture.controller, item: fixture.item)
-        try await fixture.settle()
+        await fixture.settle()
         #expect(promptCount == 0)
         #expect(fixture.controller.items.isEmpty)
         #expect(await fixture.history.records().isEmpty)
@@ -117,7 +117,7 @@ struct QuickAccessDeleteRouteTests {
         var promptCount = 0
         fixture.controller.askDelete = { promptCount += 1; return false }
         #expect(fixture.item.panel.onKey?(try Route.key(code, modifiers: .command)) == true)
-        try await fixture.settle()
+        await fixture.settle()
         #expect(promptCount == 0)
         #expect(fixture.controller.items.isEmpty)
         #expect(await fixture.history.records().isEmpty)

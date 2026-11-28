@@ -73,7 +73,7 @@ brew install --cask screen-cap
 ```
 
 The cask will live in [ContractorKeith/homebrew-tap](https://github.com/ContractorKeith/homebrew-tap);
-the source copy is [Casks/screen-cap.rb](Casks/screen-cap.rb). Homebrew quarantines the app
+the template is [Casks/screen-cap.rb](Casks/screen-cap.rb); each release attaches the filled cask. Homebrew quarantines the app
 too, so the first-launch steps above apply.
 
 Updates: **Check for Updates…** in the menu. Until signed update feeds are set up it opens

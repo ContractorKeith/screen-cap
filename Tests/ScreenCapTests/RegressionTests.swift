@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 private let repoRoot = URL(fileURLWithPath: #filePath)
@@ -42,8 +43,8 @@ struct SettingsResetRegressionTests {
         #expect(missing.isEmpty, "Reset All Settings misses: \(missing.sorted())")
     }
 
-    @Test func resetRemovesEveryRegistryKey() {
-        let suite = TemporaryDefaults()
+    @Test func resetRemovesEveryRegistryKey() throws {
+        let suite = try TemporaryDefaults()
         defer { suite.remove() }
         let name = suite.name, defaults = suite.store
         for key in SettingsKeys.all { defaults.set(true, forKey: key) }

@@ -2,6 +2,7 @@ import AppKit
 import CoreGraphics
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @MainActor
@@ -27,14 +28,7 @@ struct ScrollingDisplayChangeTests {
             let pixels = (0..<width * height).map { _ in
                 UInt32.random(in: 0...UInt32.max, using: &random) | 0xff00_0000
             }
-            let data = pixels.withUnsafeBytes { Data($0) }
-            // swiftlint:disable force_unwrapping
-            let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
-                                bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                                provider: CGDataProvider(data: data as CFData)!, decode: nil,
-                                shouldInterpolate: false, intent: .defaultIntent)!
-            // swiftlint:enable force_unwrapping
+            let image = try FixtureImages.image(width: width, height: height, pixels: pixels)
             return CapturedImage(cgImage: image, scale: 1, pointRect: pointRect, displayID: nil)
         }
     }
@@ -73,7 +67,7 @@ struct ScrollingDisplayChangeTests {
     }
 
     @Test func displayChangeStopsTheCaptureAndDeliversWhatWasStitched() async throws {
-        let defaults = TemporaryDefaults()
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         let setup = setup(changeAt: 6, defaults: defaults)
         setup.coordinator.scrollingRegion = CGRect(x: 100, y: 100, width: 60, height: 120)
@@ -91,7 +85,7 @@ struct ScrollingDisplayChangeTests {
     }
 
     @Test func displayChangeWhileSelectingCancels() async throws {
-        let defaults = TemporaryDefaults()
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         let setup = setup(changeAt: nil, defaults: defaults)
         setup.coordinator.scrollingRegion = CGRect(x: 100, y: 100, width: 60, height: 120)
