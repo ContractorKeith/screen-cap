@@ -10,9 +10,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
     private let onboarding = PermissionOnboardingController()
     private let updater = UpdaterController()
-    private lazy var settingsWindow = SettingsWindowController(settings: settings, updater: updater)
     private lazy var historyOpening = Self.openHistory(retentionDays: settings.historyRetentionDays)
     private var history: HistoryStore? { try? historyOpening.get() }
+    private lazy var settingsWindow = SettingsWindowController(settings: settings, history: history, updater: updater)
     private let desktopIcons = DesktopIconsController()
     private lazy var coordinator = CaptureCoordinator(
         settings: settings,
@@ -143,7 +143,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installFeatures() {
         sinkRouter.annotate = EditorCoordinator.install(settings: settings)
-        settingsWindow.history = history
         _ = historyWindow
         historyRetention = history.map { HistoryRetention(store: $0, settings: settings) }
         historyRetention?.start()

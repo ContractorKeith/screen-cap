@@ -84,6 +84,24 @@ struct EditorR6Tests {
         #expect(weakWindow == nil)
     }
 
+    @Test func editorFitsTheCanvasFromItsFirstLayout() {
+        let image = EditorModelTests.image(width: 4_000, height: 3_000)
+        let model = EditorDocumentModel(snapshot: EditorSnapshot(image: image, scale: 1))
+        let controller = EditorWindowController(model: model, settings: AppSettings(store: InMemorySettingsStore()),
+                                                preferences: EditorPreferences(store: InMemorySettingsStore()))
+        defer { controller.forceClose() }
+        #expect(controller.scrollView.magnification == 1)
+        controller.window?.orderFront(nil)
+        let deadline = Date().addingTimeInterval(3)
+        while controller.scrollView.magnification == 1, Date() < deadline {
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+        let fit = ZoomMath.fit(content: model.document.canvasSize, in: controller.scrollView.contentSize)
+        #expect(fit < 1)
+        #expect(abs(controller.scrollView.magnification - fit) < 0.01)
+    }
+
     @Test(arguments: [1.0, 0.5, 0.37, 0.123, 1.0 / 3, 2.6, 0.0625])
     func checkerboardStaysInsideTheCanvas(zoom: Double) {
         let bounds = CGRect(x: 0, y: 0, width: 1800, height: 401)

@@ -92,3 +92,6 @@ An ADR here records one non-obvious, still-true decision whose reason the code c
 - [0088 Tests use a path-named UserDefaults suite in a temporary folder](0088-temporary-defaults-path-suite.md) — Named suites leave plists in ~/Library/Preferences (#120).
 - [0089 Slow end-to-end suites form a separate nightly and release tier](0089-slow-test-tier.md) — Slow suites are named ...SlowTests and run nightly and before release (#140).
 - [0090 Quick Access tests isolate their folders and panels](0090-quick-access-test-isolation.md) — Shared folders and unclosed panels make parallel Quick Access suites flaky.
+- [0091 The scrolling preview is a bounded downscale sampled from the canvas, not a copy of it](0091-scrolling-preview-bounded-downscale.md) — Preview cost depends on the panel size, not the capture length (#175).
+- [0095 Core Image blurs use the software renderer only when headless](0095-core-image-software-renderer-only-headless.md) — Software renderer only under `SCREENCAP_SOFTWARE_RENDERER=1` or `CI`; the app uses the GPU.
+- [0096 CaptureService reaches ScreenCaptureKit through a backend protocol](0096-screen-capture-backend-seam.md) — A stub backend lets display, area and window flows run headless (#179).

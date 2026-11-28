@@ -8,12 +8,7 @@ enum SettingsKeys {
         settingsTab,
         QuickAccessPreferences.showAfterCaptureKey,
         TextRecognitionPreferences.copyBarcodePayloadKey,
-        "EditorRedactionBakeConfirmed"
-    ]
-
-    static let scrolling: [String] = [
-        "scrolling.autoScroll", "scrolling.scrollStep", "scrolling.frameRate",
-        "scrolling.maxLength", "scrolling.horizontal"
+        EditorDocumentModel.redactionBakeConfirmedKey
     ]
 
     static let editor: [String] = [
@@ -21,23 +16,17 @@ enum SettingsKeys {
         "editor.fillColor", "editor.strokeWidth", "editor.backgroundPresets"
     ]
 
-    static let all = plain + scrolling + editor
+    static let all = plain + editor
 }
 
 @MainActor
 enum SettingsReset {
     static func resetAll(
         settings: AppSettings,
-        scrolling: ScrollingSettings = .shared,
         editor: EditorPreferences = .shared,
         defaults: UserDefaults = .standard
     ) {
         settings.resetToDefaults()
-        scrolling.autoScroll = ScrollingSettings.Defaults.autoScroll
-        scrolling.scrollStep = ScrollingSettings.Defaults.scrollStep
-        scrolling.frameRate = ScrollingSettings.Defaults.frameRate
-        scrolling.maxLength = ScrollingSettings.Defaults.maxLength
-        scrolling.horizontal = ScrollingSettings.Defaults.horizontal
 
         let fresh = EditorPreferences(store: InMemorySettingsStore())
         editor.defaultTool = fresh.defaultTool

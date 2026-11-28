@@ -14,6 +14,8 @@ build:
 
 SLOW_TESTS := SlowTests
 
+test test-slow: export SCREENCAP_SOFTWARE_RENDERER = 1
+
 test:
 	swift test --no-parallel --skip $(SLOW_TESTS) $(TEST_FLAGS)
 

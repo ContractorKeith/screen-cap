@@ -12,6 +12,11 @@ public final class AppSettings {
         case ocrKeepLineBreaks, ocrLanguages
         case windowShadow, fullscreenAllDisplays, selfTimerSeconds
         case wallpaper, historyRetentionDays, windowBackground
+        case scrollingAutoScroll = "scrolling.autoScroll"
+        case scrollingStep = "scrolling.scrollStep"
+        case scrollingFrameRate = "scrolling.frameRate"
+        case scrollingMaxLength = "scrolling.maxLength"
+        case scrollingHorizontal = "scrolling.horizontal"
     }
 
     public enum Defaults {
@@ -37,6 +42,14 @@ public final class AppSettings {
         public static let selfTimerChoices = [3, 5, 10]
         public static let wallpaper = WallpaperOptions()
         public static let historyRetentionDays = HistoryStore.defaultRetentionDays
+        public static let scrollingAutoScroll = false
+        public static let scrollingStep = 120
+        public static let scrollingFrameRate = 12
+        public static let scrollingMaxLength = 20_000
+        public static let scrollingHorizontal = false
+        public static let scrollingStepChoices = [60, 120, 200, 300]
+        public static let scrollingFrameRateChoices = [6, 12, 20, 30]
+        public static let scrollingMaxLengthChoices = [5_000, 10_000, 20_000, 40_000]
     }
 
     @ObservationIgnored private let store: any SettingsStore
@@ -66,6 +79,11 @@ public final class AppSettings {
     public var wallpaper: WallpaperOptions { didSet { persist(.wallpaper, wallpaper) } }
     public var windowBackground: Bool { didSet { persist(.windowBackground, windowBackground) } }
     public var historyRetentionDays: Int { didSet { persist(.historyRetentionDays, historyRetentionDays) } }
+    public var scrollingAutoScroll: Bool { didSet { persist(.scrollingAutoScroll, scrollingAutoScroll) } }
+    public var scrollingStep: Int { didSet { persist(.scrollingStep, scrollingStep) } }
+    public var scrollingFrameRate: Int { didSet { persist(.scrollingFrameRate, scrollingFrameRate) } }
+    public var scrollingMaxLength: Int { didSet { persist(.scrollingMaxLength, scrollingMaxLength) } }
+    public var scrollingHorizontal: Bool { didSet { persist(.scrollingHorizontal, scrollingHorizontal) } }
 
     public init(store: any SettingsStore = UserDefaultsSettingsStore()) {
         self.store = store
@@ -92,6 +110,15 @@ public final class AppSettings {
         wallpaper = Self.load(.wallpaper, from: store) ?? Defaults.wallpaper
         windowBackground = Self.load(.windowBackground, from: store) ?? false
         historyRetentionDays = Self.load(.historyRetentionDays, from: store) ?? Defaults.historyRetentionDays
+        scrollingAutoScroll = Self.load(.scrollingAutoScroll, from: store) ?? Defaults.scrollingAutoScroll
+        scrollingStep = Self.loadPositive(.scrollingStep, from: store) ?? Defaults.scrollingStep
+        scrollingFrameRate = Self.loadPositive(.scrollingFrameRate, from: store) ?? Defaults.scrollingFrameRate
+        scrollingMaxLength = Self.loadPositive(.scrollingMaxLength, from: store) ?? Defaults.scrollingMaxLength
+        scrollingHorizontal = Self.load(.scrollingHorizontal, from: store) ?? Defaults.scrollingHorizontal
+    }
+
+    public var scrollingFrameInterval: Duration {
+        .milliseconds(1000 / max(1, min(scrollingFrameRate, 60)))
     }
 
     public func afterCaptureAction(for shortcut: CaptureShortcut) -> AfterCaptureAction {
@@ -135,11 +162,21 @@ public final class AppSettings {
         selfTimerSeconds = fresh.selfTimerSeconds
         wallpaper = fresh.wallpaper
         windowBackground = fresh.windowBackground
+        scrollingAutoScroll = fresh.scrollingAutoScroll
+        scrollingStep = fresh.scrollingStep
+        scrollingFrameRate = fresh.scrollingFrameRate
+        scrollingMaxLength = fresh.scrollingMaxLength
+        scrollingHorizontal = fresh.scrollingHorizontal
     }
 
     private static func load<Value: Decodable>(_ key: Key, from store: any SettingsStore) -> Value? {
         guard let data = store.data(forKey: key.rawValue) else { return nil }
         return try? JSONDecoder().decode(Value.self, from: data)
+    }
+
+    private static func loadPositive(_ key: Key, from store: any SettingsStore) -> Int? {
+        let value: Int? = load(key, from: store)
+        return value.flatMap { $0 > 0 ? $0 : nil }
     }
 
     private func persist<Value: Encodable>(_ key: Key, _ value: Value) {

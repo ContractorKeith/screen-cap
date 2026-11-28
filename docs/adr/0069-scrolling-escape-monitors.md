@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-28
-- Code: `App/Scrolling/ScrollingCaptureController.swift` (`installEscapeMonitors`)
+- Code: `App/Scrolling/ScrollingPanelController.swift` (`installEscapeMonitors`)
 
 ## Context
 Scrolling capture keeps focus on the scrolled app, so Esc goes to that app, not to ScreenCap. A global key monitor sees keys sent to other apps only once Accessibility is granted.
