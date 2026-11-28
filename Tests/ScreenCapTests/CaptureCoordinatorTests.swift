@@ -152,13 +152,6 @@ struct CaptureCoordinatorTests {
         #expect(setup.coordinator.lastOutcome == .delivered)
     }
 
-    private func waitUntilIdle(_ coordinator: CaptureCoordinator) async throws {
-        for _ in 0..<200 where !coordinator.isIdle {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(coordinator.isIdle)
-    }
-
     private func region(_ index: Int) -> CGRect {
         CGRect(x: index * 50, y: 100, width: 100, height: 100)
     }
@@ -170,7 +163,8 @@ struct CaptureCoordinatorTests {
         }
         #expect(setup.coordinator.queuedCount == 3)
 
-        try await waitUntilIdle(setup.coordinator)
+        await setup.coordinator.settled()
+        #expect(setup.coordinator.isIdle)
 
         #expect(setup.sink.delivered.map(\.rect) == (1...4).map(region))
         #expect(await setup.source.areas == (1...4).map(region))
@@ -186,7 +180,8 @@ struct CaptureCoordinatorTests {
         #expect(setup.coordinator.queuedCount == CaptureCoordinator.queueLimit)
         #expect(setup.alerts.busy == 2)
 
-        try await waitUntilIdle(setup.coordinator)
+        await setup.coordinator.settled()
+        #expect(setup.coordinator.isIdle)
 
         #expect(setup.sink.delivered.map(\.rect) == (1...(CaptureCoordinator.queueLimit + 1)).map(region))
     }
@@ -203,7 +198,8 @@ struct CaptureCoordinatorTests {
         #expect(setup.coordinator.queuedCount == 1)
         #expect(lineBreaks.isEmpty)
 
-        try await waitUntilIdle(setup.coordinator)
+        await setup.coordinator.settled()
+        #expect(setup.coordinator.isIdle)
 
         #expect(await setup.source.areas == [region(1), region(2)])
         #expect(lineBreaks == [false])
@@ -224,7 +220,8 @@ struct CaptureCoordinatorTests {
         })
         #expect(order == ["now"])
 
-        try await waitUntilIdle(setup.coordinator)
+        await setup.coordinator.settled()
+        #expect(setup.coordinator.isIdle)
 
         #expect(order == ["now", "scrolling after 2"])
         #expect(setup.sink.delivered.map(\.rect) == [region(1), region(2), region(3)])

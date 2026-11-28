@@ -51,6 +51,10 @@ final class CaptureCoordinator {
     var isIdle: Bool { current == nil && pending.isEmpty }
     var queuedCount: Int { pending.count }
 
+    func settled() async {
+        while let running = current { await running.value }
+    }
+
     @discardableResult
     func capture(_ kind: CaptureMode, action: AfterCaptureAction? = nil,
                  queueIfBusy: Bool = false) -> Task<Void, Never>? {
