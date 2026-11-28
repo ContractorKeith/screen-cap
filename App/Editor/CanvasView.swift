@@ -1,9 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-/// The editor canvas: draws the document through `Renderer` and handles every pointer and key
-/// interaction. It is the document view of an `NSScrollView`, sized in canvas pixels, so the
-/// scroll view's magnification is the zoom (1 = one image pixel per point) and pinch works for free.
 final class CanvasView: NSView {
     let model: EditorDocumentModel
     var drag: DragState = .idle
@@ -12,7 +9,6 @@ final class CanvasView: NSView {
     private var cachedRevision = -1
     private var cachedHidden: UUID?
 
-    /// What the current mouse drag is doing. Points are in image pixels.
     enum DragState {
         case idle
         case creating(start: CGPoint, id: UUID?, group: String)
@@ -28,8 +24,6 @@ final class CanvasView: NSView {
     init(model: EditorDocumentModel) {
         self.model = model
         super.init(frame: CGRect(origin: .zero, size: model.document.canvasSize))
-        // macOS 14 stopped clipping views to their bounds by default; anything drawn past the
-        // canvas edge would show over the scroll view's background (#118).
         clipsToBounds = true
         registerForDraggedTypes([.fileURL, .png, .tiff])
     }
@@ -41,35 +35,27 @@ final class CanvasView: NSView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// Current zoom, from the enclosing scroll view.
     var magnification: Double { Double(enclosingScrollView?.magnification ?? 1) }
 
-    /// Hit and handle tolerance in image pixels: a constant on-screen size at any zoom.
     var tolerance: Double { 6 / magnification }
 
-    /// Where the base image (and annotation space) sits in the view.
     var imageFrame: CGRect { BackgroundMath.imageFrame(for: model.document) }
 
-    /// View point → image pixel.
     func imagePoint(_ event: NSEvent) -> CGPoint {
         let point = convert(event.locationInWindow, from: nil)
         return CGPoint(x: point.x - imageFrame.minX, y: point.y - imageFrame.minY)
     }
 
-    /// Image-pixel rect → view rect.
     func viewRect(_ rect: CGRect) -> CGRect {
         rect.offsetBy(dx: imageFrame.minX, dy: imageFrame.minY)
     }
 
-    /// Called by the model after every change.
     func modelDidChange() {
         let size = model.document.canvasSize
         if frame.size != size { setFrameSize(size) }
         needsDisplay = true
         window?.invalidateCursorRects(for: self)
     }
-
-    // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
@@ -89,7 +75,6 @@ final class CanvasView: NSView {
         context.restoreGState()
     }
 
-    /// The document render, re-made only when the model or the text being edited changes.
     private func renderedImage() -> CGImage? {
         if cachedRevision != model.revision || cachedHidden != model.editingTextID || cachedRender == nil {
             cachedRender = try? model.renderedImage(hiding: model.editingTextID)
@@ -99,7 +84,6 @@ final class CanvasView: NSView {
         return cachedRender
     }
 
-    /// Drops cached renders when the window closes, so a closed editor holds no bitmaps (#111).
     func releaseResources() {
         cachedRender = nil
         cachedRevision = -1
@@ -113,8 +97,6 @@ final class CanvasView: NSView {
         context.fill(Self.checkerTiles(in: bounds, tile: tile, dirty: dirtyRect))
     }
 
-    /// Dark checkerboard squares inside `bounds` (clipped to it, so none spill past the right
-    /// or bottom edge at fractional zoom, #118), limited to those touching `dirty`.
     static func checkerTiles(in bounds: CGRect, tile: Double, dirty: CGRect) -> [CGRect] {
         guard tile > 0.5, tile.isFinite else { return [] }
         let area = bounds.intersection(dirty)

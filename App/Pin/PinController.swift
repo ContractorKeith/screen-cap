@@ -1,10 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-/// Pinned screenshots: the `.pin` after-capture action, "Pin from Clipboard" and `pinRequested`.
-///
-/// Positions are remembered per history record for this session only, so re-pinning a capture
-/// puts it back where it was.
 @MainActor
 final class PinController: CaptureSink {
     private let output: CaptureOutput
@@ -18,7 +14,6 @@ final class PinController: CaptureSink {
 
     var lockedCount: Int { pins.filter { $0.panel.lockState == .locked }.count }
 
-    /// Starts observing `pinRequested`.
     func install() {
         observer = NotificationCenter.default.addObserver(
             forName: Notification.Name.pinRequested, object: nil, queue: .main
@@ -40,8 +35,6 @@ final class PinController: CaptureSink {
         pin(result)
     }
 
-    // MARK: Sources
-
     func pinFromClipboard() {
         guard let image = NSImage(pasteboard: .general), let captured = Self.captured(image) else {
             HUDPanel.show("No image on the clipboard")
@@ -59,7 +52,6 @@ final class PinController: CaptureSink {
         pin(CaptureResult(image: captured, kind: .area, context: context))
     }
 
-    /// An NSImage as a CapturedImage, keeping its pixels-per-point so it pins at 1x points.
     private static func captured(_ image: NSImage) -> CapturedImage? {
         var rect = CGRect(origin: .zero, size: image.size)
         guard let cgImage = image.cgImage(forProposedRect: &rect, context: nil, hints: nil),
@@ -67,8 +59,6 @@ final class PinController: CaptureSink {
         let scale = CGFloat(cgImage.width) / image.size.width
         return CapturedImage(cgImage: cgImage, scale: scale, pointRect: .zero, displayID: nil)
     }
-
-    // MARK: Pins
 
     func pin(_ result: CaptureResult) {
         let image = result.image
@@ -82,7 +72,6 @@ final class PinController: CaptureSink {
         appLog.notice("Pinned \(Int(pointSize.width))x\(Int(pointSize.height)) pt")
     }
 
-    /// Last session frame for this capture; else over the captured area if it fits; else centered.
     private func initialFrame(for result: CaptureResult, _ pointSize: CGSize) -> NSRect {
         if let id = result.historyRecordID, let frame = sessionFrames[id] { return frame }
         let source = result.image.pointRect
@@ -98,7 +87,6 @@ final class PinController: CaptureSink {
         } else {
             origin = NSPoint(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2)
         }
-        // Cascade so a new pin doesn't hide exactly behind an existing one.
         while pins.contains(where: { $0.panel.frame.origin == origin }) {
             origin.x += 20
             origin.y -= 20
@@ -147,13 +135,11 @@ final class PinController: CaptureSink {
         }
     }
 
-    /// HUD text for Copy: "Copied" only when the copy worked (#78).
     nonisolated static func copyMessage(error: Error?) -> String {
         guard let error else { return "Copied" }
         return "Copy failed: \(error.localizedDescription)"
     }
 
-    /// Menu-bar "Unlock All Pins".
     func unlockAll() {
         for pin in pins { pin.panel.apply(.unlockAll) }
     }

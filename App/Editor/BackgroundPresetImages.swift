@@ -3,7 +3,6 @@ import Foundation
 import ImageIO
 import ScreenCapKit
 
-/// Preset bitmaps live outside preferences, keyed only by UUID (never by a layer or user name).
 struct BackgroundPresetImages {
     static let maxBytes = 20 * 1_024 * 1_024
     static let maxPixels = 40_000_000

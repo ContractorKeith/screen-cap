@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import ScreenCapKit
 
-/// A saved Background tool setup; custom images are stored separately by `id`.
 struct BackgroundPreset: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
     var name: String
@@ -10,9 +9,6 @@ struct BackgroundPreset: Codable, Equatable, Identifiable, Sendable {
     var aspect: Double?
 }
 
-/// Annotate settings (PLAN §3.4): default tool, colors, stroke width, remember last tool, and
-/// Background presets. Stored as JSON under `editor.*` keys in the same store as `AppSettings`.
-/// The color palette itself lives in `AppSettings.colorPalette`.
 @MainActor
 @Observable
 final class EditorPreferences {
@@ -25,7 +21,6 @@ final class EditorPreferences {
     var rememberLastTool: Bool { didSet { persist("rememberLastTool", rememberLastTool) } }
     var lastTool: EditorTool { didSet { persist("lastTool", lastTool) } }
     var strokeColor: RGBAColor { didSet { persist("strokeColor", strokeColor) } }
-    /// Fill for new shapes; nil means no fill.
     var fillColor: RGBAColor? { didSet { persist("fillColor", fillColor) } }
     var strokeWidth: Double { didSet { persist("strokeWidth", strokeWidth) } }
     var backgroundPresets: [BackgroundPreset] {
@@ -49,7 +44,6 @@ final class EditorPreferences {
         backgroundPresets = Self.load("backgroundPresets", store) ?? []
     }
 
-    /// Persist the image before publishing the preset, so failed writes leave no broken entry.
     func saveBackgroundPreset(name: String, snapshot: EditorSnapshot) throws {
         guard let background = snapshot.document.background else { return }
         let preset = BackgroundPreset(name: name, background: background, aspect: snapshot.backgroundAspect)
@@ -60,13 +54,11 @@ final class EditorPreferences {
         backgroundPresets.append(preset)
     }
 
-    /// Tool a new editor window starts with.
     var initialTool: EditorTool {
         let tool = rememberLastTool ? lastTool : defaultTool
         return tool == .crop ? .select : tool
     }
 
-    /// Tool options for a new editor window.
     var toolOptions: ToolOptions {
         var options = ToolOptions()
         options.style = Annotation.Style(strokeColor: strokeColor, strokeWidth: strokeWidth, fillColor: fillColor)

@@ -2,21 +2,16 @@ import AppKit
 import Observation
 import ScreenCapKit
 
-/// State behind the History window: loaded records, filter, search and selection.
-/// The filtering and selection rules are static and pure so they are unit-tested.
 @MainActor
 @Observable
 final class HistoryViewModel {
-    /// Kinds offered in the filter menu, in order.
     static let filterKinds: [HistoryKind] = [.area, .window, .fullscreen, .scrolling, .text]
 
     private(set) var records: [CaptureRecord] = []
     private(set) var storageBytes: Int64 = 0
-    /// nil shows every kind.
     var kindFilter: HistoryKind?
     var query = ""
     var selection: Set<UUID> = []
-    /// The keyboard cursor (#130): where arrow keys move from and what Return opens.
     var cursor: UUID?
 
     @ObservationIgnored private let store: HistoryStore?
@@ -32,7 +27,6 @@ final class HistoryViewModel {
 
     var isAvailable: Bool { store != nil }
 
-    /// Records matching the filter and search, newest first.
     var visible: [CaptureRecord] {
         Self.filter(records, kind: kindFilter, query: query)
     }
@@ -41,7 +35,6 @@ final class HistoryViewModel {
         visible.filter { selection.contains($0.id) }
     }
 
-    /// The record Return and Space act on: the cursor if selected, else the first selected.
     var focusedRecord: CaptureRecord? {
         let visible = visible
         if let cursor, selection.contains(cursor), let record = visible.first(where: { $0.id == cursor }) {
@@ -50,8 +43,6 @@ final class HistoryViewModel {
         return visible.first { selection.contains($0.id) }
     }
 
-    /// Arrow-key move through the grid (#130). Without `extending` it selects only the new cell;
-    /// with ⇧ it adds the new cell to the selection. Returns the new cursor for scrolling.
     @discardableResult
     func moveCursor(_ direction: GridMove, columns: Int, extending: Bool) -> UUID? {
         guard let id = Self.moveCursor(in: visible.map(\.id), from: cursor, direction, columns: columns) else {
@@ -62,14 +53,8 @@ final class HistoryViewModel {
         return id
     }
 
-    /// True when any selected record had its Quick Access overlay closed.
     var canRestore: Bool { Self.canRestore(selectedRecords) }
 
-    // MARK: - Pure rules
-
-    /// Not deleted, of `kind` (nil = all), matching `query`. The store enforces retention,
-    /// keeping captures it could not delete available for retry. Searches are
-    /// over OCR text, app name and window title (case- and diacritic-insensitive). Newest first.
     static func filter(_ records: [CaptureRecord], kind: HistoryKind?, query: String) -> [CaptureRecord] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return records
@@ -85,7 +70,6 @@ final class HistoryViewModel {
         }
     }
 
-    /// A click selects only `id`; ⌘-click (`toggling`) adds or removes it.
     static func select(_ id: UUID, in selection: Set<UUID>, toggling: Bool) -> Set<UUID> {
         guard toggling else { return [id] }
         return selection.symmetricDifference([id])
@@ -93,21 +77,16 @@ final class HistoryViewModel {
 
     enum GridMove: Sendable { case left, right, above, below }
 
-    /// The cursor after an arrow-key move over `ids` (grid order). Nil when there are none.
     nonisolated static func moveCursor(in ids: [UUID], from cursor: UUID?, _ direction: GridMove,
                                        columns: Int) -> UUID? {
         let current = cursor.flatMap { ids.firstIndex(of: $0) }
         return move(from: current, direction, columns: columns, count: ids.count).map { ids[$0] }
     }
 
-    /// Arrow keys select just the new cell; ⇧-arrows add it.
     nonisolated static func selecting(_ id: UUID, in selection: Set<UUID>, extending: Bool) -> Set<UUID> {
         extending ? selection.union([id]) : [id]
     }
 
-    /// Index after an arrow-key move in a row-major grid of `columns` and `count` cells.
-    /// No cursor yet lands on the first cell. Left/right stop at the ends; above/below move a row and
-    /// stay put at the top or bottom row. Down into a shorter last row lands on its last cell.
     nonisolated static func move(from index: Int?, _ direction: GridMove, columns: Int, count: Int) -> Int? {
         guard count > 0 else { return nil }
         guard let index, index < count else { return 0 }
@@ -123,8 +102,6 @@ final class HistoryViewModel {
         }
     }
 
-    /// How many columns `LazyVGrid`'s adaptive layout fits in `width`: as many `minimum`-wide
-    /// cells with `spacing` between them as fit, at least one.
     nonisolated static func columnCount(width: CGFloat, minimum: CGFloat, spacing: CGFloat) -> Int {
         guard width > 0 else { return 1 }
         return max(1, Int(((width + spacing) / (minimum + spacing)).rounded(.down)))
@@ -146,8 +123,6 @@ final class HistoryViewModel {
         }
     }
 
-    // MARK: - Store
-
     func reload() async {
         guard let store else { return }
         records = await store.records()
@@ -165,23 +140,19 @@ final class HistoryViewModel {
                 removed.append(id)
             } catch { log("delete", error) }
         }
-        TempFiles.shared.release(records: removed) // temp copies of deleted captures (#114)
+        TempFiles.shared.release(records: removed)
         await reload()
     }
 
-    /// The closed records among `ids`, for Restore to Quick Access. Doesn't touch the store:
-    /// Quick Access clears `closedAt` once the panel is on screen, so a failed restore stays in
-    /// Restore Recently Closed.
     func restorable(_ ids: Set<UUID>) -> [CaptureRecord] {
         records.filter { ids.contains($0.id) && $0.closedAt != nil }
     }
 
-    /// Deletes everything older than the retention setting.
     func purge() async {
         guard let store else { return }
         do {
             let removed = try await store.purge(olderThan: retentionDays())
-            TempFiles.shared.release(records: removed) // #114
+            TempFiles.shared.release(records: removed)
         } catch { log("purge", error) }
         await reload()
     }

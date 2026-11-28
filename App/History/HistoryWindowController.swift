@@ -3,7 +3,6 @@ import ScreenCapKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The History window (PLAN §3.4). Opens on `.openHistoryRequested` (shortcut, menu, URL scheme).
 @MainActor
 final class HistoryWindowController {
     let model: HistoryViewModel
@@ -20,7 +19,6 @@ final class HistoryWindowController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.show() }
         })
-        // Quick Access restores and OCR change records while the window may be open.
         observers.append(center.addObserver(
             forName: .historyRecordsChanged, object: nil, queue: .main
         ) { [weak self] _ in
@@ -50,7 +48,6 @@ final class HistoryWindowController {
         DispatchQueue.main.async { [weak self] in self?.labelSearchField() }
     }
 
-    /// `.searchable` gives the field only a placeholder; VoiceOver needs a label (#117).
     private func labelSearchField() {
         for case let item as NSSearchToolbarItem in window?.toolbar?.items ?? [] {
             item.searchField.setAccessibilityLabel(A11y.historySearch)
@@ -58,7 +55,6 @@ final class HistoryWindowController {
     }
 }
 
-/// AppKit side effects for history records.
 @MainActor
 struct HistoryActions {
     let settings: AppSettings
@@ -69,7 +65,6 @@ struct HistoryActions {
                                         userInfo: [AutomationKey.url: record.fileURL])
     }
 
-    /// Copies as image or file per the Copy mode setting.
     func copy(_ records: [CaptureRecord]) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -86,7 +81,6 @@ struct HistoryActions {
         panel.allowedContentTypes = [UTType(filenameExtension: record.fileURL.pathExtension) ?? .png]
         panel.directoryURL = settings.saveFolder
         let context = FilenameTemplate.Context(app: record.appName, window: record.windowTitle)
-        // Name it like a fresh save, but keep the stored file's extension (history stores PNG).
         let name = settings.saveOptions.template(clock: { record.createdAt }).filename(context: context)
         panel.nameFieldStringValue = (name as NSString).deletingPathExtension + "." + record.fileURL.pathExtension
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -97,8 +91,6 @@ struct HistoryActions {
         }
     }
 
-    /// Copies `source` to `destination`, replacing it only once the copy exists (#78): copies to a
-    /// temp file beside the destination, then swaps it in. A failed copy leaves the destination alone.
     nonisolated static func export(_ source: URL, to destination: URL, fileManager: FileManager = .default) throws {
         let folder = destination.deletingLastPathComponent()
         let temp = folder.appendingPathComponent(".\(UUID().uuidString)-\(destination.lastPathComponent)")
@@ -123,7 +115,6 @@ struct HistoryActions {
         Task { await model.delete(ids) }
     }
 
-    /// Shows the closed records in Quick Access, which marks them open once shown.
     func restore(_ ids: Set<UUID>) {
         for record in model.restorable(ids) {
             NotificationCenter.default.post(name: .addQuickAccessOverlayRequested, object: nil, userInfo: [

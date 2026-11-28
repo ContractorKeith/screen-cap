@@ -1,8 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// Pointer handling: create with drawing tools, select/move/resize with the select tool, crop.
-
 extension CanvasView {
     override func mouseDown(with event: NSEvent) {
         commitTextEditing()
@@ -84,9 +82,6 @@ extension CanvasView {
 
     static func newGroup() -> String { "drag-\(UUID().uuidString)" }
 
-    // MARK: - Select tool
-
-    /// The single selection's handle under the pointer, if any.
     private func handleUnderPointer(_ point: CGPoint) -> (annotation: Annotation, handle: Handle)? {
         guard let selected = model.singleSelection,
               let handle = EditorGeometry.handle(at: point, for: selected.kind, tolerance: tolerance * 1.3)
@@ -118,7 +113,6 @@ extension CanvasView {
         default:
             var bounds = EditorGeometry.resized(original.bounds, handle: handle, to: point, constrain: shift)
             bounds.size = CGSize(width: max(bounds.width, 1), height: max(bounds.height, 1))
-            // Resize from the original each time so shrinking to a sliver and back loses nothing.
             var restored = model.document
             if let index = restored.index(of: id) {
                 restored.annotations[index].kind = original
@@ -127,8 +121,6 @@ extension CanvasView {
             }
         }
     }
-
-    // MARK: - Drawing tools
 
     private func updateCreation(to point: CGPoint, shift: Bool) {
         guard case let .creating(start, id, group) = drag, model.tool != .counter else { return }
@@ -160,8 +152,6 @@ extension CanvasView {
             beginTextEditing(id)
         }
     }
-
-    // MARK: - Crop
 
     private func beginCropDrag(at point: CGPoint) {
         let crop = model.cropRect ?? CGRect(origin: .zero, size: model.snapshot.imageSize)

@@ -1,7 +1,6 @@
 import Foundation
 import ScreenCapKit
 
-/// The editor's tool palette (PLAN §3.3). Raw values are persisted in Annotate settings.
 enum EditorTool: String, CaseIterable, Codable, Sendable, Identifiable {
     case select, arrow, rectangle, filledRectangle, ellipse, line, text, counter
     case pencil, highlighter, blur, pixelate, spotlight, crop
@@ -46,7 +45,6 @@ enum EditorTool: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
-    /// Single-key shortcut shown in the tooltip and handled by the canvas.
     var key: Character? {
         switch self {
         case .select: "v"
@@ -66,14 +64,11 @@ enum EditorTool: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
-    /// Tools that create freehand paths from every drag point.
     var isFreehand: Bool { self == .pencil || self == .highlighter }
 
-    /// Tools that make an object from a single click.
     var acceptsClick: Bool { self == .counter || self == .text }
 }
 
-/// The four arrow styles offered in the toolbar. `curved` gets its control point at creation.
 enum ArrowChoice: String, CaseIterable, Codable, Sendable, Identifiable {
     case straight, tapered, doubleHeaded, curved
 
@@ -116,7 +111,6 @@ enum SpotlightChoice: String, CaseIterable, Codable, Sendable {
     case rect, ellipse
 }
 
-/// Settings a tool applies to the objects it creates; the inspector edits these.
 struct ToolOptions: Equatable, Sendable {
     var style = Annotation.Style()
     var arrow: ArrowChoice = .straight

@@ -3,20 +3,13 @@ import ScreenCapKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Save, export, copy, share and Save to Desktop.
-
 extension EditorWindowController {
     static let projectType = UTType(filenameExtension: ProjectFile.fileExtension, conformingTo: .package) ?? .package
 
-    /// ⌘S. Code that needs to know when the save finishes calls `performSave(completion:)`.
     @objc func saveDocument(_ sender: Any?) {
         performSave(completion: nil)
     }
 
-    /// Writes the `.screencap` package in place, or asks where the first time. `completion` gets
-    /// true once the project is written, false if the user cancels or the write fails.
-    /// Named apart from `saveDocument(_:)` on purpose: `saveDocument { … }` would bind the closure
-    /// to that action's `sender` and never call it (#97).
     func performSave(completion done: (@MainActor (Bool) -> Void)?) {
         canvas.commitTextEditing()
         if let url = model.fileURL {
@@ -44,8 +37,6 @@ extension EditorWindowController {
         }
     }
 
-    /// Resolves automatic redaction flags, asks about opaque shapes not used as redactions and the
-    /// one-time bake confirmation, then writes. Each sheet re-enters here once answered.
     private func writeProject(to url: URL, then done: (@MainActor (Bool) -> Void)?) {
         Task { @MainActor [weak self] in
             guard let self else { done?(false); return }
@@ -82,8 +73,6 @@ extension EditorWindowController {
         }
     }
 
-    /// Opaque shapes that hide something on screen but aren't redactions keep the pixels beneath
-    /// them in the project (#74). Offers to make them redactions, or to keep them as plain shapes.
     private func warnAboutOpaqueShapes(_ shapes: [Annotation], in window: NSWindow,
                                        then proceed: @escaping @MainActor (Bool) -> Void) {
         let names = shapes.map(\.displayName)
@@ -114,7 +103,6 @@ extension EditorWindowController {
         }
     }
 
-    /// One-time sheet: saving a project flattens redactions, so they can't be edited later.
     private func confirmRedactionBake(in window: NSWindow, then proceed: @escaping @MainActor (Bool) -> Void) {
         let alert = NSAlert()
         alert.messageText = "Redactions will be made permanent"
@@ -132,8 +120,6 @@ extension EditorWindowController {
             }
         }
     }
-
-    // MARK: - Export
 
     @objc func exportImage(_ sender: Any?) {
         guard let window else { return }
@@ -165,7 +151,6 @@ extension EditorWindowController {
         }
     }
 
-    /// ⇧⌘C: the rendered image as PNG on the pasteboard.
     @objc func copyImage(_ sender: Any?) {
         canvas.commitTextEditing()
         do {
@@ -179,8 +164,6 @@ extension EditorWindowController {
         }
     }
 
-    /// One-click save with the capture save folder, filename template, format and scale.
-    /// The name is reserved with an exclusive create, like capture saves, so it never overwrites.
     @objc func saveToDesktop(_ sender: Any?) {
         canvas.commitTextEditing()
         let options = settings.saveOptions
@@ -197,13 +180,11 @@ extension EditorWindowController {
         }
     }
 
-    /// Share sheet with a temporary PNG of the render, under a reserved name so two editors
-    /// sharing the same suggested name don't overwrite each other's file.
     func share(from view: NSView? = nil) {
         canvas.commitTextEditing()
         do {
             let data = try model.exportData(format: .png)
-            let folder = try TempFiles.shared.makeFolder() // removed at quit (#114)
+            let folder = try TempFiles.shared.makeFolder()
             TempFiles.shared.track(folder, owner: .token(UUID()))
             let url = try EditorFileWriter.write(data, template: EditorFileWriter.literal(suggestedName()),
                                                  in: folder)
@@ -225,11 +206,7 @@ extension EditorWindowController {
     }
 }
 
-/// Writes editor output under a name claimed with `FilenameTemplate.reserveUniqueURL`, the same
-/// exclusive create capture saves use (#48), so a concurrent save (another process too) can't overwrite it.
 enum EditorFileWriter {
-    /// Reserves a free name in `folder`, writes `data` over the placeholder and returns the URL.
-    /// Removes the placeholder if the write fails.
     static func write(_ data: Data, template: FilenameTemplate, in folder: URL,
                       context: FilenameTemplate.Context = .init()) throws -> URL {
         let url = try template.reserveUniqueURL(in: folder, context: context)
@@ -242,14 +219,12 @@ enum EditorFileWriter {
         }
     }
 
-    /// A PNG template that renders `name` as typed: braces are swapped so no token expands.
     static func literal(_ name: String) -> FilenameTemplate {
         let safe = name.replacingOccurrences(of: "{", with: "(").replacingOccurrences(of: "}", with: ")")
         return FilenameTemplate(safe, format: .png)
     }
 }
 
-/// Export panel choices: format, quality and scale.
 @MainActor
 @Observable
 final class ExportPanelOptions {
@@ -260,7 +235,6 @@ final class ExportPanelOptions {
 
     var format: Format
     var quality: Double
-    /// Output pixels per document pixel.
     var scale: Double = 1
 
     init(settings: AppSettings) {

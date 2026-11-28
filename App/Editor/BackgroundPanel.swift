@@ -2,8 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Background tool (PLAN §3.3): fill, padding, corner radius, shadow, alignment, aspect ratio,
-/// Auto Balance and saved presets.
 struct BackgroundPanel: View {
     @Bindable var model: EditorDocumentModel
     @Bindable var preferences: EditorPreferences
@@ -52,8 +50,6 @@ struct BackgroundPanel: View {
             Button("Cancel", role: .cancel) {}
         }
     }
-
-    // MARK: - Fill
 
     @ViewBuilder private func fillEditor(_ fill: Document.BackgroundFill) -> some View {
         switch fill {
@@ -106,8 +102,6 @@ struct BackgroundPanel: View {
                 .clipShape(RoundedRectangle(cornerRadius: 5))
         }
     }
-
-    // MARK: - Layout
 
     private func layoutControls(_ background: Document.Background) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -163,8 +157,6 @@ struct BackgroundPanel: View {
         }
     }
 
-    // MARK: - Presets
-
     private var presetControls: some View {
         HStack {
             Menu("Presets") {
@@ -199,8 +191,6 @@ struct BackgroundPanel: View {
         } catch { presetError = error.localizedDescription }
     }
 
-    // MARK: - Helpers
-
     private func setFill(_ kind: FillKind) {
         switch kind {
         case .none: model.setBackground(nil, aspect: nil)
@@ -234,7 +224,6 @@ struct BackgroundPanel: View {
     }
 }
 
-/// Rotate, flip and resize dialog. Sizes are checked as they're typed against `ResizeLimits`.
 struct TransformSheet: View {
     @Bindable var model: EditorDocumentModel
     let dismiss: () -> Void

@@ -3,10 +3,7 @@ import Foundation
 import ImageIO
 import ScreenCapKit
 
-// Object edits: create, move, resize, delete, duplicate, z-order, style, copy/paste.
-
 extension EditorDocumentModel {
-    /// Adds an object with the current tool style on top, selects it and returns its id.
     @discardableResult
     func add(_ kind: Annotation.Kind, groupKey: String? = nil) -> UUID {
         var style = options.style
@@ -17,7 +14,6 @@ extension EditorDocumentModel {
         return newID
     }
 
-    /// Replaces an object's geometry (live drags pass a group key so the drag is one undo step).
     func setKind(_ id: UUID, _ kind: Annotation.Kind, groupKey: String? = nil) {
         guard let index = document.index(of: id), document.annotations[index].kind != kind else { return }
         edit(groupKey: groupKey) { $0.annotations[index].kind = kind }
@@ -59,7 +55,6 @@ extension EditorDocumentModel {
 
     enum Arrange { case forward, backward, front, back }
 
-    /// Z-order for the selection. Forward/front visit the topmost first so neighbors keep their order.
     func arrange(_ arrange: Arrange) {
         guard !selection.isEmpty else { return }
         var ids = document.drawOrder.map(\.id).filter(selection.contains)
@@ -76,15 +71,11 @@ extension EditorDocumentModel {
         }
     }
 
-    // MARK: - Style
-
-    /// Changes the style for new objects and for every selected object.
     func updateStyle(groupKey: String? = nil, _ change: (inout Annotation.Style) -> Void) {
         change(&options.style)
         updateSelected(groupKey: groupKey) { change(&$0.style) }
     }
 
-    /// Applies `change` to every selected annotation in one undo step.
     func updateSelected(groupKey: String? = nil, _ change: (inout Annotation) -> Void) {
         let ids = selection
         guard !ids.isEmpty else { touch(); return }
@@ -95,8 +86,6 @@ extension EditorDocumentModel {
         }
     }
 
-    /// Rewrites the selected objects' geometry options (corner radius, font size...); `transform`
-    /// returns nil for kinds it doesn't apply to. Callers update `options` for new objects themselves.
     func updateSelectedKinds(groupKey: String? = nil, _ transform: (Annotation.Kind) -> Annotation.Kind?) {
         updateSelected(groupKey: groupKey) { annotation in
             if let kind = transform(annotation.kind) { annotation.kind = kind }
@@ -110,9 +99,6 @@ extension EditorDocumentModel {
         edit { $0.annotations[index].kind = .text(string: string, preset: preset, fontSize: fontSize, rect: rect) }
     }
 
-    // MARK: - Copy and paste
-
-    /// The selection as a pasteboard payload: annotations in draw order plus their image layers.
     func clipboardPayload() -> AnnotationClipboard? {
         let items = document.drawOrder.filter { selection.contains($0.id) }
         guard !items.isEmpty else { return nil }
@@ -125,7 +111,6 @@ extension EditorDocumentModel {
         return AnnotationClipboard(annotations: items, layers: layers)
     }
 
-    /// Pastes on top with new ids, offset when the originals are still here, and selects the result.
     func paste(_ payload: AnnotationClipboard) {
         let existing = Set(document.annotations.map(\.id))
         let shift = payload.annotations.contains { existing.contains($0.id) } ? 16.0 : 0
@@ -147,7 +132,6 @@ extension EditorDocumentModel {
         selection = pasted
     }
 
-    /// Adds `image` as an image layer centered on `center`, scaled to fit within 60% of the base image.
     @discardableResult
     func addImageLayer(_ image: CGImage, center: CGPoint? = nil) -> UUID {
         let base = snapshot.imageSize
@@ -167,12 +151,10 @@ extension EditorDocumentModel {
     }
 }
 
-/// Copied annotations, on the pasteboard as JSON under a private type.
 struct AnnotationClipboard: Codable, Sendable {
     static let pasteboardType = "com.contractorkeith.screencap.annotations"
 
     var annotations: [Annotation]
-    /// PNG data for copied image layers, by layer name.
     var layers: [String: Data]
 
     func decodedLayers() -> [String: CGImage] {
