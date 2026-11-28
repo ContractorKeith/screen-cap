@@ -1,41 +1,33 @@
 import AppKit
-import ApplicationServices
 import ScreenCapKit
-import SwiftUI
 
 @MainActor
 final class ScrollingCaptureController {
     private let coordinator: CaptureCoordinator
     private let frameSource: any ScrollingFrameSource
-    private let settings: ScrollingSettings
     private let poster: any ScrollEventPosting
     private let launch: ScrollingLaunchOptions
+    private let panels = ScrollingPanelController()
+    private let displays: ScrollingDisplayWatcher
 
     private(set) var session = ScrollingSession()
-    private let model = ScrollingPanelModel()
-    private var panels: [NSPanel] = []
-    weak var controlPanel: NSPanel?
-    private let previewView = ScrollingPreviewView()
-    private var keyMonitors: [Any] = []
     private var wake: CheckedContinuation<Void, Never>?
     private var hintUntil: ContinuousClock.Instant?
     private var heldBecauseRepeating = false
     var startsImmediately = false
     private var autoScrollOverride: Bool?
     private var requestObserver: NSObjectProtocol?
-    let notificationCenter: NotificationCenter
-    var displayObserver: NSObjectProtocol?
 
-    init(coordinator: CaptureCoordinator, settings: ScrollingSettings = .shared,
-         poster: any ScrollEventPosting = SystemScrollEventPoster(),
+    private var settings: AppSettings { coordinator.settings }
+
+    init(coordinator: CaptureCoordinator, poster: any ScrollEventPosting = SystemScrollEventPoster(),
          launch: ScrollingLaunchOptions = .parse(CommandLine.arguments),
          frameSource: (any ScrollingFrameSource)? = nil, notificationCenter: NotificationCenter = .default) {
         self.coordinator = coordinator
         self.frameSource = frameSource ?? coordinator.service
-        self.settings = settings
         self.poster = poster
         self.launch = launch
-        self.notificationCenter = notificationCenter
+        displays = ScrollingDisplayWatcher(center: notificationCenter)
     }
 
     @discardableResult
@@ -52,17 +44,17 @@ final class ScrollingCaptureController {
 
     func run(region: CGRect, context: FilenameTemplate.Context, action: AfterCaptureAction?) async {
         let startsNow = startsImmediately
-        let autoScroll = autoScrollOverride ?? launch.autoScroll ?? settings.autoScroll
+        let autoScroll = autoScrollOverride ?? launch.autoScroll ?? settings.scrollingAutoScroll
         startsImmediately = false
         autoScrollOverride = nil
         session = ScrollingSession(autoScroll: autoScroll,
-                                   axis: settings.horizontal ? .horizontal : .vertical)
+                                   axis: settings.scrollingHorizontal ? .horizontal : .vertical)
         session.beginSelection()
         showUI(around: region)
-        watchDisplays()
+        displays.start { [weak self] in self?.displaysChanged() }
         defer {
-            hideUI()
-            unwatchDisplays()
+            panels.hide()
+            displays.stop()
         }
         syncModel()
 
@@ -81,8 +73,8 @@ final class ScrollingCaptureController {
         }
         let reason = String(describing: session.stopReason)
         appLog.notice("Scrolling capture stopped: \(reason, privacy: .public)")
-        hideUI()
-        unwatchDisplays()
+        panels.hide()
+        displays.stop()
         await conclude(end, context: context, action: action)
     }
 
@@ -92,16 +84,15 @@ final class ScrollingCaptureController {
         let scrollPoint = CGPoint(x: quartz.midX, y: quartz.midY)
         let axis = session.axis
         let regionLength = axis == .vertical ? region.height : region.width
-        let step = max(10, min(settings.scrollStep, Int(regionLength / 2)))
-        let interval = settings.frameInterval
+        let step = max(10, min(settings.scrollingStep, Int(regionLength / 2)))
+        let interval = settings.scrollingFrameInterval
         let scroller = AutoScroller(axis: axis, step: step, poster: poster)
         defer { scroller.cancel() }
 
         let collector = ScrollingFrameCollector(source: frameSource, region: region, axis: axis,
-                                                maxLength: settings.maxLength)
+                                                maxLength: settings.scrollingMaxLength)
         let loop = ScrollingFrameLoop(collector: collector, scroller: scroller,
                                       settle: max(interval, .milliseconds(100)))
-        var lastPreview = ContinuousClock.now - .seconds(1)
         let clock = ContinuousClock()
         while session.isCapturing {
             let tick = clock.now
@@ -120,7 +111,7 @@ final class ScrollingCaptureController {
             let outcome = String(describing: frame.outcome)
             appLog.debug("Scrolling frame: \(outcome, privacy: .public), changed \(frame.changed)")
             if let stitcher = collector.stitcher {
-                lastPreview = await present(frame.outcome, from: stitcher, lastPreview: lastPreview)
+                await present(frame.outcome, from: stitcher)
             }
             syncModel()
             try? await Task.sleep(until: tick + interval, clock: clock)
@@ -130,43 +121,35 @@ final class ScrollingCaptureController {
         return await collector.finish()
     }
 
-    private func present(_ outcome: Stitcher.AppendOutcome, from stitcher: Stitcher,
-                         lastPreview: ContinuousClock.Instant) async -> ContinuousClock.Instant {
+    private func present(_ outcome: Stitcher.AppendOutcome, from stitcher: Stitcher) async {
         let now = ContinuousClock.now
         if let until = hintUntil, now >= until {
-            model.hint = nil
+            panels.model.hint = nil
             hintUntil = nil
         }
         switch outcome {
         case .started, .appended, .maxLengthReached:
-            return await refreshPreview(stitcher, last: lastPreview, force: !session.isCapturing)
+            await refreshPreview(stitcher)
         case .gapDetected:
             appLog.info("Scrolling capture: content jumped; gap marked")
             showHint(heldBecauseRepeating ? ScrollingPanelModel.repeatHint : ScrollingPanelModel.gapHint, now: now)
-            return await refreshPreview(stitcher, last: lastPreview, force: true)
+            await refreshPreview(stitcher)
         case .unrelated, .ambiguous:
             heldBecauseRepeating = outcome == .ambiguous
             showHint(heldBecauseRepeating ? ScrollingPanelModel.repeatHint : ScrollingPanelModel.heldHint, now: now)
-            return lastPreview
         case .noMovement:
-            return lastPreview
+            break
         }
     }
 
     private func showHint(_ hint: String, now: ContinuousClock.Instant) {
-        model.hint = hint
+        panels.model.hint = hint
         hintUntil = now + .seconds(4)
     }
 
-    private func refreshPreview(_ stitcher: Stitcher, last: ContinuousClock.Instant, force: Bool) async
-        -> ContinuousClock.Instant {
-        let length = session.axis == .vertical ? model.capturedSize.height : model.capturedSize.width
-        let spacing = Duration.milliseconds(200 + Int(length / 40))
-        let now = ContinuousClock.now
-        guard force || now - last >= spacing, let image = await stitcher.currentImage() else { return last }
-        previewView.image = image
-        model.capturedSize = CGSize(width: image.width, height: image.height)
-        return now
+    private func refreshPreview(_ stitcher: Stitcher) async {
+        guard let preview = await stitcher.preview(fitting: panels.previewPixelBox) else { return }
+        panels.show(preview: preview)
     }
 
     private func syncScroller(_ scroller: AutoScroller, at point: CGPoint) {
@@ -175,7 +158,7 @@ final class ScrollingCaptureController {
             if scroller.start(at: point) == .needsAccessibility {
                 session.accessibilityDenied()
                 syncModel()
-                showAccessibilitySheet()
+                ScrollingPrompts.showAccessibilitySheet(attachedTo: panels.controlPanel)
             }
         case .manual where scroller.state == .scrolling:
             scroller.cancel()
@@ -202,6 +185,7 @@ final class ScrollingCaptureController {
     }
 
     private func bindModel() {
+        let model = panels.model
         model.onStart = { [weak self] in self?.session.start(); self?.poke() }
         model.onStop = { [weak self] in self?.session.stop(); self?.poke() }
         model.onCancel = { [weak self] in self?.session.cancel(); self?.poke() }
@@ -213,64 +197,18 @@ final class ScrollingCaptureController {
     }
 
     private func syncModel() {
-        model.phase = session.phase
-        model.autoScroll = session.autoScroll
-        model.horizontal = session.axis == .horizontal
+        panels.model.phase = session.phase
+        panels.model.autoScroll = session.autoScroll
+        panels.model.horizontal = session.axis == .horizontal
     }
 
     private func showUI(around region: CGRect) {
         bindModel()
-        let screen = NSScreen.screens.first { $0.frame.intersects(region) }?.visibleFrame
-            ?? NSScreen.main?.visibleFrame ?? region
-        let layout = ScrollingPanelLayout.frames(region: region, screen: screen)
-
-        let border = ScrollingPanel(frame: region.insetBy(dx: -3, dy: -3), titled: false)
-        border.contentView = RegionBorderView()
-
-        let control = ScrollingPanel(frame: layout.control, titled: true)
-        control.contentView = NSHostingView(rootView: ScrollingControlView(model: model))
-
-        let preview = ScrollingPanel(frame: layout.preview, titled: true)
-        preview.contentView = previewView
-        previewView.image = nil
-        model.hint = nil
         hintUntil = nil
         heldBecauseRepeating = false
-        model.capturedSize = .zero
-
-        panels = [border, preview, control]
-        controlPanel = control
-        panels.forEach { $0.orderFrontRegardless() }
-        installEscapeMonitors()
-    }
-
-    private func hideUI() {
-        keyMonitors.forEach(NSEvent.removeMonitor)
-        keyMonitors = []
-        panels.forEach { $0.orderOut(nil) }
-        panels = []
-    }
-
-    private func installEscapeMonitors() {
-        let escape: UInt16 = 53
-        if let local = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
-            guard event.keyCode == escape else { return event }
-            MainActor.assumeIsolated {
-                self?.session.escape()
-                self?.poke()
-            }
-            return nil
-        }) {
-            keyMonitors.append(local)
-        }
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
-            guard event.keyCode == escape else { return }
-            MainActor.assumeIsolated {
-                self?.session.escape()
-                self?.poke()
-            }
-        }) {
-            keyMonitors.append(global)
+        panels.show(around: region) { [weak self] in
+            self?.session.escape()
+            self?.poke()
         }
     }
 }
@@ -282,30 +220,27 @@ extension ScrollingCaptureController {
         case nil where session.stopReason == .displayChanged, .failed where session.stopReason == .displayChanged:
             session.delivered(hasImage: false)
             appLog.error("Scrolling capture: display changed before anything was stitched")
-            coordinator.record(.failed(Self.displayChangedProblem))
-            CaptureHUD.show(Self.displayChangedTitle)
+            coordinator.record(.failed(ScrollingPrompts.displayChangedProblem))
+            ScrollingPrompts.showDisplayChanged(keptStitched: false)
         case nil:
             session.delivered(hasImage: false)
         case let .failed(problem):
             session.delivered(hasImage: false)
             appLog.error("Scrolling capture failed: \(problem, privacy: .public)")
             coordinator.record(.failed(problem))
-            CaptureHUD.show("Scrolling capture failed", detail: problem)
+            ScrollingPrompts.showFailed(problem)
         case let .image(image, problem, gapMarked):
             session.delivered(hasImage: true)
             await coordinator.deliver(image, kind: .scrolling, context: context, action: action)
             if session.stopReason == .displayChanged {
-                coordinator.record(.failed(Self.displayChangedProblem))
-                CaptureHUD.show(Self.displayChangedTitle, detail: "What was stitched before the change was kept.")
+                coordinator.record(.failed(ScrollingPrompts.displayChangedProblem))
+                ScrollingPrompts.showDisplayChanged(keptStitched: true)
             } else if let problem {
                 appLog.error("Scrolling capture stopped early: \(problem, privacy: .public)")
                 coordinator.record(.failed(problem))
-                CaptureHUD.show("Scrolling capture stopped early",
-                                detail: "\(problem) What was stitched so far was kept.")
+                ScrollingPrompts.showStoppedEarly(problem)
             } else if gapMarked {
-                CaptureHUD.show("Gap marked in the capture",
-                                detail: "Some screens didn't line up (repeating rows or a fast scroll); "
-                                    + "a dashed line marks each gap.")
+                ScrollingPrompts.showGapMarked()
             }
         }
     }
@@ -337,8 +272,4 @@ extension ScrollingCaptureController {
             return
         }
     }
-}
-
-extension ScrollingSettings {
-    static let shared = ScrollingSettings()
 }

@@ -68,18 +68,17 @@ struct SettingsResetTests {
         let defaults = TemporaryDefaults()
         defer { defaults.remove() }
         let settings = AppSettings(store: UserDefaultsSettingsStore(suiteName: defaults.name))
-        let scrolling = ScrollingSettings(defaults: defaults.store)
         let editor = EditorPreferences(store: UserDefaultsSettingsStore(suiteName: defaults.name))
         let navigation = SettingsNavigation(defaults: defaults.store)
 
         settings.filenameTemplate = "custom"
         settings.ocrKeepLineBreaks = false
         settings.historyRetentionDays = 7
-        scrolling.autoScroll = true
-        scrolling.scrollStep = 300
-        scrolling.frameRate = 30
-        scrolling.maxLength = 5_000
-        scrolling.horizontal = true
+        settings.scrollingAutoScroll = true
+        settings.scrollingStep = 300
+        settings.scrollingFrameRate = 30
+        settings.scrollingMaxLength = 5_000
+        settings.scrollingHorizontal = true
         editor.defaultTool = .text
         editor.rememberLastTool = false
         editor.lastTool = .rectangle
@@ -96,16 +95,16 @@ struct SettingsResetTests {
         let appKeys = written.subtracting(AppSettings.Key.allCases.map(\.rawValue))
         #expect(appKeys.subtracting(SettingsKeys.all).isEmpty, "Missing from SettingsKeys: \(appKeys)")
 
-        SettingsReset.resetAll(settings: settings, scrolling: scrolling, editor: editor, defaults: defaults.store)
+        SettingsReset.resetAll(settings: settings, editor: editor, defaults: defaults.store)
 
         #expect(settings.filenameTemplate == AppSettings.Defaults.filenameTemplate)
         #expect(settings.ocrKeepLineBreaks)
         #expect(settings.historyRetentionDays == 7)
-        expectDefaults(scrolling)
+        expectScrollingDefaults(settings)
         expectDefaults(editor)
         let stored = defaults.store.persistentDomain(forName: defaults.name) ?? [:]
         #expect(SettingsKeys.all.allSatisfy { stored[$0] == nil })
-        expectDefaults(ScrollingSettings(defaults: defaults.store))
+        expectScrollingDefaults(AppSettings(store: UserDefaultsSettingsStore(suiteName: defaults.name)))
         expectDefaults(EditorPreferences(store: UserDefaultsSettingsStore(suiteName: defaults.name)))
         #expect(SettingsNavigation(defaults: defaults.store).tab == .general)
     }
@@ -126,7 +125,7 @@ struct SettingsResetTests {
 
         let defaults = TemporaryDefaults()
         defer { defaults.remove() }
-        SettingsReset.resetAll(settings: settings, scrolling: ScrollingSettings(defaults: defaults.store),
+        SettingsReset.resetAll(settings: settings,
                                editor: EditorPreferences(store: InMemorySettingsStore()), defaults: defaults.store)
         try await Task.sleep(for: .milliseconds(100))
         retention.purge()
@@ -147,12 +146,12 @@ struct SettingsResetTests {
         return context.makeImage()!
     }
 
-    private func expectDefaults(_ scrolling: ScrollingSettings) {
-        #expect(scrolling.autoScroll == ScrollingSettings.Defaults.autoScroll)
-        #expect(scrolling.scrollStep == ScrollingSettings.Defaults.scrollStep)
-        #expect(scrolling.frameRate == ScrollingSettings.Defaults.frameRate)
-        #expect(scrolling.maxLength == ScrollingSettings.Defaults.maxLength)
-        #expect(scrolling.horizontal == ScrollingSettings.Defaults.horizontal)
+    private func expectScrollingDefaults(_ settings: AppSettings) {
+        #expect(settings.scrollingAutoScroll == AppSettings.Defaults.scrollingAutoScroll)
+        #expect(settings.scrollingStep == AppSettings.Defaults.scrollingStep)
+        #expect(settings.scrollingFrameRate == AppSettings.Defaults.scrollingFrameRate)
+        #expect(settings.scrollingMaxLength == AppSettings.Defaults.scrollingMaxLength)
+        #expect(settings.scrollingHorizontal == AppSettings.Defaults.scrollingHorizontal)
     }
 
     private func expectDefaults(_ editor: EditorPreferences) {

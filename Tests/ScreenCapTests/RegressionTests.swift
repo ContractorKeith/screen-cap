@@ -15,7 +15,7 @@ struct SettingsResetRegressionTests {
     static func appDefaultsKeys() throws -> Set<String> {
         let patterns = [
             #"static let \w*[Kk]ey = "([^"]+)""#,
-            #"case \w+ = "((?:scrolling|editor)\.[^"]+)""#
+            #"case \w+ = "(editor\.[^"]+)""#
         ].map { try? NSRegularExpression(pattern: $0) }.compactMap { $0 }
         var keys = Set<String>()
         let files = FileManager.default.enumerator(at: repoRoot.appendingPathComponent("App"),
@@ -37,7 +37,6 @@ struct SettingsResetRegressionTests {
     @Test func everyAppDefaultsKeyIsInTheResetRegistry() throws {
         let keys = try Self.appDefaultsKeys()
         #expect(keys.contains("EditorRedactionBakeConfirmed"))
-        #expect(keys.contains("scrolling.autoScroll"))
         let missing = keys.subtracting(SettingsKeys.all).subtracting(Self.notSettings)
         #expect(missing.isEmpty, "Reset All Settings misses: \(missing.sorted())")
     }
@@ -50,7 +49,6 @@ struct SettingsResetRegressionTests {
         defaults.set(true, forKey: "welcome.dontShowAgain")
 
         SettingsReset.resetAll(settings: AppSettings(store: UserDefaultsSettingsStore(suiteName: name)),
-                               scrolling: ScrollingSettings(defaults: defaults),
                                editor: EditorPreferences(store: UserDefaultsSettingsStore(suiteName: name)),
                                defaults: defaults)
 

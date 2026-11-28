@@ -274,6 +274,15 @@ public actor Stitcher {
 }
 
 extension Stitcher {
+    public func preview(fitting box: CGSize) -> StitchPreview? {
+        guard let canvas, let last else {
+            return first.map { StitchPreview(image: $0.image, pixelSize: CGSize(width: $0.image.width,
+                                                                              height: $0.image.height)) }
+        }
+        let length = last.frame.length(along: axis)
+        return canvas.makePreview(appending: (length - edges.trailing)..<length, of: last.frame, fitting: box)
+    }
+
     private func overlap(of gap: Accepted, after previous: Accepted, posted: Int?) -> Int? {
         guard posted != nil else { return nil }
         let lines = comparable(gap, previous)

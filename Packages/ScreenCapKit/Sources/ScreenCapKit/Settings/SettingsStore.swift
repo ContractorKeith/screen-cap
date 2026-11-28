@@ -13,7 +13,13 @@ public final class UserDefaultsSettingsStore: SettingsStore {
     }
 
     public func data(forKey key: String) -> Data? {
-        defaults.data(forKey: key)
+        if let data = defaults.data(forKey: key) { return data }
+        return (defaults.object(forKey: key) as? NSNumber).map(Self.json)
+    }
+
+    private static func json(_ number: NSNumber) -> Data {
+        let isBool = CFGetTypeID(number) == CFBooleanGetTypeID()
+        return Data((isBool ? String(number.boolValue) : number.stringValue).utf8)
     }
 
     public func set(_ data: Data?, forKey key: String) {
