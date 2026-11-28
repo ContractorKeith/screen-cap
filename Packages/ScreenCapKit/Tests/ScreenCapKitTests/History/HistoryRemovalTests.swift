@@ -58,6 +58,26 @@ struct HistoryRemovalTests {
         #expect(await persisted.records().map(\.id) == [locked.id])
     }
 
+    @Test func unwritableIndexIsReportedFromReads() async throws {
+        let directory = try HistoryFixtures.tempDirectory()
+        defer { try? manager.removeItem(at: directory) }
+        let clock = TestClock()
+        let reported = Failures()
+        let store = try HistoryStore(directory: directory, retentionDays: 1, now: clock.function,
+                                     onRemovalFailure: { reported.append($0) })
+        let record = try await store.add(image: HistoryFixtures.image(width: 4, height: 4), kind: .area)
+        try manager.removeItem(at: record.fileURL)
+        try manager.removeItem(at: record.thumbnailURL)
+        clock.advance(seconds: 2 * 86_400)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path) }
+
+        #expect(await store.records().isEmpty)
+        let shown = (directory.path as NSString).abbreviatingWithTildeInPath
+        #expect(reported.values == [.indexNotWritten(shown)])
+        #expect(HistoryError.indexNotWritten(shown).localizedDescription.contains("isn't being saved"))
+    }
+
     private final class Failures: @unchecked Sendable {
         private let lock = NSLock()
         private var errors: [HistoryError] = []

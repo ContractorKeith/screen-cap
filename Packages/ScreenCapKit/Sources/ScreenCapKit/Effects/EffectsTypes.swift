@@ -53,15 +53,17 @@ struct EffectsBitmap {
     let context: CGContext
     let width: Int
     let height: Int
+    let pixels: UnsafeMutablePointer<UInt8>
 
     init(width: Int, height: Int) throws {
         guard width > 0, height > 0,
               let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                 space: Self.colorSpace, bitmapInfo: Self.bitmapInfo
-              ), context.data != nil
+              ), let data = context.data
         else { throw EffectsError.contextCreationFailed }
         self.context = context
+        self.pixels = data.assumingMemoryBound(to: UInt8.self)
         self.width = width
         self.height = height
     }
@@ -72,10 +74,6 @@ struct EffectsBitmap {
     }
 
     var bytesPerRow: Int { context.bytesPerRow }
-
-    var pixels: UnsafeMutablePointer<UInt8> {
-        context.data.unsafelyUnwrapped.assumingMemoryBound(to: UInt8.self)
-    }
 
     func offset(x: Int, y: Int) -> Int {
         y * bytesPerRow + x * 4

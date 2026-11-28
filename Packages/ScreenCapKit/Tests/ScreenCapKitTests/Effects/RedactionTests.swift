@@ -20,6 +20,17 @@ struct RedactionTests {
         return exact + contained
     }
 
+    @Test func blurUsesTheDefaultRendererOutsideHeadlessRuns() {
+        let options = Redaction.blurContextOptions(environment: [:])
+        #expect(options[.useSoftwareRenderer] == nil)
+    }
+
+    @Test(arguments: [[Redaction.softwareRendererVariable: "1"], ["CI": "true"]])
+    func blurUsesTheSoftwareRendererWhenHeadless(environment: [String: String]) {
+        let options = Redaction.blurContextOptions(environment: environment)
+        #expect(options[.useSoftwareRenderer] as? Bool == true)
+    }
+
     @Test func visionReadsUnredactedFixture() throws {
         let image = try EffectsFixtures.textImage(Self.text)
         #expect(try Self.leakedWords(in: image).count >= 2)

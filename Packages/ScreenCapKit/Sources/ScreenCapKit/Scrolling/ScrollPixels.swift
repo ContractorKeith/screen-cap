@@ -14,13 +14,15 @@ final class PixelFrame {
     let context: CGContext
     let width: Int
     let height: Int
+    let pixels: UnsafeMutablePointer<UInt32>
 
     init?(width: Int, height: Int, colorSpace: CGColorSpace) {
         guard width > 0, height > 0, let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
             space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ), context.data != nil else { return nil }
+        ), let data = context.data else { return nil }
         self.context = context
+        self.pixels = data.assumingMemoryBound(to: UInt32.self)
         self.width = width
         self.height = height
     }
@@ -39,10 +41,6 @@ final class PixelFrame {
     }
 
     var bytesPerRow: Int { context.bytesPerRow }
-
-    var pixels: UnsafeMutablePointer<UInt32> {
-        context.data!.assumingMemoryBound(to: UInt32.self) // swiftlint:disable:this force_unwrapping
-    }
 
     func length(along axis: ScrollAxis) -> Int { axis == .vertical ? height : width }
 
@@ -111,11 +109,9 @@ struct LineProfiles {
     func distance(_ line: Int, _ other: LineProfiles, _ otherLine: Int) -> Int32? {
         sums.withUnsafeBufferPointer { mine in
             other.sums.withUnsafeBufferPointer { theirs in
-                let one = mine.baseAddress! + line * bins // swiftlint:disable:this force_unwrapping
-                let two = theirs.baseAddress! + otherLine * bins // swiftlint:disable:this force_unwrapping
                 var total: Int32 = 0
                 for bin in 0..<bins {
-                    let difference = abs(one[bin] - two[bin])
+                    let difference = abs(mine[line * bins + bin] - theirs[otherLine * bins + bin])
                     if difference > tolerance { return nil }
                     total += difference
                 }
@@ -193,12 +189,11 @@ extension PixelFrame {
                 var low = Int32.max
                 var high = Int32.min
                 var total: Int32 = 0
-                let bin = sums.baseAddress! + line * bins // swiftlint:disable:this force_unwrapping
                 for sample in 0..<samples {
                     let index = sample * stride
                     let pixel = axis == .vertical ? base[line * rowPixels + index] : base[index * rowPixels + line]
                     let value = (Int32(pixel & 0xff) + 2 * Int32((pixel >> 8) & 0xff) + Int32((pixel >> 16) & 0xff)) / 4
-                    bin[sample / perBin] += value
+                    sums[line * bins + sample / perBin] += value
                     total += value
                     low = min(low, value)
                     high = max(high, value)

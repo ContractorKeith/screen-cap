@@ -8,6 +8,7 @@ public enum Redaction {
         case secure
     }
 
+    static let softwareRendererVariable = "SCREENCAP_SOFTWARE_RENDERER"
     static let colorJitter = 32
     static let secureBlockFraction = 0.4
     static let minimumSecureBlock = 8
@@ -95,10 +96,7 @@ public enum Redaction {
             .clampedToExtent()
             .applyingGaussianBlur(sigma: Double(radius))
             .cropped(to: region)
-        let context = CIContext(options: [
-            .workingColorSpace: EffectsBitmap.colorSpace,
-            .useSoftwareRenderer: true
-        ])
+        let context = CIContext(options: blurContextOptions())
         guard let rendered = context.createCGImage(blurred, from: region) else {
             throw EffectsError.imageCreationFailed
         }
@@ -106,6 +104,16 @@ public enum Redaction {
         bitmap.context.setBlendMode(.copy)
         bitmap.context.draw(rendered, in: bitmap.cgRect(clipped))
         return try bitmap.makeImage()
+    }
+
+    static func blurContextOptions(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [CIContextOption: Any] {
+        var options: [CIContextOption: Any] = [.workingColorSpace: EffectsBitmap.colorSpace]
+        if environment[softwareRendererVariable] == "1" || environment["CI"] != nil {
+            options[.useSoftwareRenderer] = true
+        }
+        return options
     }
 
     private static func clip(_ rect: CGRect, to bitmap: EffectsBitmap) -> PixelRect? {

@@ -7,6 +7,7 @@ public enum HistoryError: Error, Equatable {
     case filesNotRemoved(paths: [String], removedIDs: [UUID])
     case thumbnailFailed
     case folderNotWritable(String)
+    case indexNotWritten(String)
 }
 
 extension HistoryError: LocalizedError {
@@ -18,6 +19,7 @@ extension HistoryError: LocalizedError {
                 + "Unlock them or check their permissions and try again."
         case .thumbnailFailed: "Couldn't make the History thumbnail."
         case let .folderNotWritable(path): "The History folder can't be written to (\(path))."
+        case let .indexNotWritten(path): "History isn't being saved: its index can't be written in \(path)."
         }
     }
 }
@@ -63,7 +65,7 @@ public actor HistoryStore {
     public func add(image: CGImage, kind: CaptureKind, metadata: CaptureMetadata = CaptureMetadata()) throws
         -> CaptureRecord {
         guard FileManager.default.isWritableFile(atPath: directory.path) else {
-            throw HistoryError.folderNotWritable((directory.path as NSString).abbreviatingWithTildeInPath)
+            throw HistoryError.folderNotWritable(displayPath)
         }
         let id = UUID()
         let fileURL = Self.imageURL(id, in: directory)
@@ -175,7 +177,12 @@ public actor HistoryStore {
         do { try purgeExpired() } catch let error as HistoryError {
             onRemovalFailure(error)
         } catch {
+            onRemovalFailure(.indexNotWritten(displayPath))
         }
+    }
+
+    private var displayPath: String {
+        (directory.path as NSString).abbreviatingWithTildeInPath
     }
 
     private func update(_ id: UUID, _ change: (inout CaptureRecord) -> Void) throws -> CaptureRecord {
