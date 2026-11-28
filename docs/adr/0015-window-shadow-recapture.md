@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-28
-- Code: `Packages/ScreenCapKit/Sources/ScreenCapKit/Capture/WindowShadow.swift` (`WindowShadow`), `Packages/ScreenCapKit/Sources/ScreenCapKit/Capture/CaptureService.swift` (`CaptureService`, window capture path)
+- Code: `Packages/ScreenCapKit/Sources/ScreenCapKit/Capture/WindowShadow.swift` (`WindowShadow`), `Packages/ScreenCapKit/Sources/ScreenCapKit/Capture/CaptureService.swift` (`CaptureService`, window capture path), `Packages/ScreenCapKit/Sources/ScreenCapKit/Capture/ScreenCaptureKitBackend.swift` (`windowImage`)
 
 ## Context
 ScreenCaptureKit reports a window's frame without its shadow, and scales window plus shadow to fit whatever output size is configured, so the window body is resampled (#100).
