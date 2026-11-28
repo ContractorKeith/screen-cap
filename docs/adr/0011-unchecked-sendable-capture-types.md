@@ -13,4 +13,10 @@ Swift 6 strict concurrency is on. `CGImage` is immutable and thread-safe but not
 ## Consequences
 Mutating either after capture, or storing a mutable type in them, is a data race the compiler will not catch. Revisit when the SDKs annotate these types `Sendable`.
 
-The app target has no such wrappers (#171). `CGImage` is `Sendable` in the macOS 14 SDK onward, so `EditorSnapshot` and the OCR request are plain `Sendable`. ScreenCaptureKit objects are not `Sendable` in any SDK, so `ScreenPixelSampler` keeps `SCShareableContent` and builds and consumes the `SCContentFilter` inside the actor instead of passing them across tasks. Only the package types above still need the wrappers.
+The app target's other wrappers are gone (#171): `CGImage` is `Sendable` from the macOS 14 SDK, so `EditorSnapshot` and the OCR request are plain `Sendable`, and `QuickAccessController.observe` copies the userInfo values into a `Sendable` request.
+
+`ScreenPixelSampler` keeps a private `UncheckedSendable<SCShareableContent>` and builds and consumes the `SCContentFilter` in one nonisolated context. ScreenCaptureKit objects are not `Sendable` in any SDK (the macOS 15 and 26.5 headers mark only `SCScreenshotManager` in 26.5). Doing the work inside the actor compiles on Swift 6.3 but fails on CI's `macos-15` toolchain:
+- `MagnifierSource.swift: error: non-sendable result type 'SCShareableContent' cannot be sent from nonisolated context in call to class method 'excludingDesktopWindows(_:onScreenWindowsOnly:)'` (fixed with a `sending` helper)
+- `MagnifierSource.swift:80: error: sending 'filter' risks causing data races` at `SCScreenshotManager.captureImage(contentFilter:configuration:)` (no fix without an unchecked wrapper or a single-task sampler loop)
+
+Revisit when the CI toolchain's SDK marks `SCShareableContent`, `SCDisplay`, `SCRunningApplication` and `SCContentFilter` `Sendable`.
