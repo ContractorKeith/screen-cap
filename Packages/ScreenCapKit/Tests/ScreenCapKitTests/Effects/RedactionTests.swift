@@ -3,14 +3,12 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-// Serialized: concurrent Vision + Core Image requests deadlock on GitHub's paravirtualized macOS runners.
 @Suite("Redaction", .serialized)
 struct RedactionTests {
     static let text = "Secret payroll password hunter"
     static let words = Set(text.lowercased().split(separator: " ").map(String.init))
     static let textRect = CGRect(x: 10, y: 10, width: 740, height: 80)
 
-    /// PLAN §5.6: no recognized token of 3+ characters may match an original word.
     static func leakedWords(in image: CGImage) throws -> [String] {
         let recognized = try EffectsFixtures.recognizedText(in: image)
         let tokens = recognized.flatMap { string in
@@ -23,7 +21,6 @@ struct RedactionTests {
     }
 
     @Test func visionReadsUnredactedFixture() throws {
-        // Guards the redaction tests: the fixture must be readable before redaction.
         let image = try EffectsFixtures.textImage(Self.text)
         #expect(try Self.leakedWords(in: image).count >= 2)
     }
@@ -61,7 +58,6 @@ struct RedactionTests {
     }
 
     @Test func plainPixelateFillsBlocksWithAverage() throws {
-        // Left half black, right half white: a block straddling the edge averages to mid gray.
         let image = try EffectsFixtures.image(width: 20, height: 10, fill: .white) { context in
             context.setFillColor(RGBAColor.black.cgColor)
             context.fill(CGRect(x: 0, y: 0, width: 10, height: 10))

@@ -5,21 +5,15 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// #110 (resize limits), #111 (closed editors are released), #118 (no checkerboard past the canvas).
 @Suite("Editor resize limits, window release, checkerboard")
 @MainActor
 struct EditorR6Tests {
     private let posix = Locale(identifier: "en_US_POSIX")
 
-    // MARK: #110
-
     @Test func resizeRejectsTheIssueInputs() {
-        // The repro: 1 000 000 wide with aspect kept (222 219 high), and an extra zero on 2940 × 1912.
         #expect(ResizeLimits.validate(width: 1_000_000, height: 222_219).size == nil)
         #expect(ResizeLimits.validate(width: 29_400, height: 19_120).size == nil)
-        // Over the total budget though each side is legal: 16 000 × 16 000 = 256 MP.
         #expect(ResizeLimits.validate(width: 16_000, height: 16_000).message?.contains("megapixels") == true)
-        // Non-finite, empty, zero and negative.
         #expect(ResizeLimits.validate(width: .infinity, height: 100).size == nil)
         #expect(ResizeLimits.validate(width: .nan, height: 100).size == nil)
         #expect(ResizeLimits.validate(width: nil, height: 100).size == nil)
@@ -32,7 +26,7 @@ struct EditorR6Tests {
         #expect(ResizeLimits.validate(width: 2940, height: 1912).size == CGSize(width: 2940, height: 1912))
         #expect(ResizeLimits.validate(width: 1, height: 1).size == CGSize(width: 1, height: 1))
         #expect(ResizeLimits.validate(width: 16_384, height: 3_900).size != nil)
-        #expect(ResizeLimits.validate(width: 8000, height: 8000).size != nil)   // exactly 64 MP
+        #expect(ResizeLimits.validate(width: 8000, height: 8000).size != nil)
         #expect(ResizeLimits.validate(width: 1470.4, height: 956.6).size == CGSize(width: 1470, height: 957))
     }
 
@@ -58,8 +52,6 @@ struct EditorR6Tests {
         #expect(model.snapshot.imageSize == CGSize(width: 128, height: 96))
     }
 
-    // MARK: #111
-
     @Test func closedEditorWindowIsReleased() {
         weak var weakController: EditorWindowController?
         weak var weakModel: EditorDocumentModel?
@@ -82,7 +74,6 @@ struct EditorR6Tests {
             controller.window?.performClose(nil)
         }
         #expect(closed)
-        // Let the run loop drain autoreleased AppKit and SwiftUI objects.
         let deadline = Date().addingTimeInterval(3)
         while weakModel != nil || weakController != nil || weakWindow != nil, Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.02))
@@ -93,8 +84,6 @@ struct EditorR6Tests {
         #expect(weakWindow == nil)
     }
 
-    // MARK: #118
-
     @Test(arguments: [1.0, 0.5, 0.37, 0.123, 1.0 / 3, 2.6, 0.0625])
     func checkerboardStaysInsideTheCanvas(zoom: Double) {
         let bounds = CGRect(x: 0, y: 0, width: 1800, height: 401)
@@ -104,7 +93,6 @@ struct EditorR6Tests {
         for rect in tiles {
             #expect(bounds.contains(rect), "tile \(rect) spills past \(bounds) at zoom \(zoom)")
         }
-        // The squares reach the right and bottom edges exactly, no further.
         let maxX = tiles.map(\.maxX).max() ?? 0, maxY = tiles.map(\.maxY).max() ?? 0
         #expect(abs(maxX - bounds.maxX) < 1e-9)
         #expect(abs(maxY - bounds.maxY) < 1e-9)

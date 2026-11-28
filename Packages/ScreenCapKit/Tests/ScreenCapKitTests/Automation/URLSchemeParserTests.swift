@@ -3,7 +3,6 @@ import Foundation
 import Testing
 import UniformTypeIdentifiers
 
-/// In-memory filesystem: readable files and their content types.
 struct StubFileChecker: FileChecker {
     var files: [String: UTType]
 
@@ -106,7 +105,6 @@ struct URLSchemeCommandTests {
         #expect(try parseScheme("screencap://open-settings?tab=text") == .openSettings(tab: .text))
     }
 
-    /// Settings has no History tab (#52): the History window is `open-history`.
     @Test func openSettingsRejectsHistory() {
         expectParseError("screencap://open-settings?tab=history", .invalidParameter(name: "tab", value: "history"))
     }
@@ -157,7 +155,6 @@ struct URLSchemeErrorTests {
                     .invalidParameter(name: "filepath", value: "/tmp/shot.png"))
     }
 
-    /// `Double(_:)` takes hex, signs, `_`, exponents and spaces; regions take plain decimals only (#102).
     @Test(arguments: ["0x10", "1_000", "+5", "%2010", "10%20", "1e2", "inf", "nan", "1.2.3", ".", "５"])
     func regionNumbersAreStrictDecimals(raw: String) throws {
         let url = try #require(URL(string: "screencap://capture-area?x=\(raw)&y=0&width=10&height=10"))
@@ -176,7 +173,6 @@ struct URLSchemeErrorTests {
                          .invalidParameter(name: "display", value: "+2"))
     }
 
-    /// Under one point is a size error at parse time, not "off screen" later (#102).
     @Test func subPointRegionsAreRejected() {
         expectParseError("screencap://capture-area?x=0&y=0&width=0.0001&height=10",
                          .invalidParameter(name: "width", value: "0.0001"))
@@ -204,7 +200,6 @@ struct URLSchemeErrorTests {
 
 @Suite("URL scheme: case sensitivity")
 struct URLSchemeCaseTests {
-    // Decision: scheme, command names and parameter keys are case-insensitive; values are not.
     @Test func namesAndKeysIgnoreCase() throws {
         #expect(try parseScheme("SCREENCAP://Capture-Area?ACTION=copy") == .captureArea(region: nil, action: .copy))
         #expect(try parseScheme("screencap://OPEN-SETTINGS?Tab=general") == .openSettings(tab: .general))

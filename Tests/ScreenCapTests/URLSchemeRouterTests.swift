@@ -4,7 +4,6 @@ import ScreenCapKit
 import Testing
 import UniformTypeIdentifiers
 
-/// One call the router made on its handler.
 enum RouterCall: Equatable {
     case capture(ScreenCap.CaptureKind, CGRect?, AfterCaptureAction?)
     case captureText(CGRect, lineBreaks: Bool)
@@ -19,7 +18,6 @@ enum RouterCall: Equatable {
 @Suite("URL scheme router")
 @MainActor
 struct URLSchemeRouterTests {
-    /// Records every call the router makes.
     final class Recorder: AutomationHandling {
         var calls: [RouterCall] = []
         var infos: [[String: Any]] = []
@@ -52,7 +50,6 @@ struct URLSchemeRouterTests {
         }
     }
 
-    /// Primary 1440×900 at the origin, a second 1920×1080 display to its left and higher up.
     static let frames = [CGRect(x: 0, y: 0, width: 1440, height: 900),
                          CGRect(x: -1920, y: 200, width: 1920, height: 1080)]
     static let imagePath = "/tmp/shot.png"
@@ -69,8 +66,6 @@ struct URLSchemeRouterTests {
     private func calls(_ string: String) throws -> [RouterCall] {
         try run(string).calls
     }
-
-    // MARK: - Captures
 
     @Test func capturesWithoutRegionUseTheInteractiveFlow() throws {
         #expect(try calls("screencap://capture-area") == [.capture(.area, nil, nil)])
@@ -102,7 +97,6 @@ struct URLSchemeRouterTests {
         #expect(try calls("screencap://capture-area?x=5000&y=0&width=10&height=10") == [.error])
     }
 
-    /// Half off the 1440-pt display: rejected, not clipped to a 40-pt image (#59).
     @Test func regionPartlyOffTheDisplayIsAnError() throws {
         let recorder = try run("screencap://capture-area?x=1400&y=0&width=400&height=200&action=save")
         #expect(recorder.calls == [.error])
@@ -110,7 +104,6 @@ struct URLSchemeRouterTests {
         #expect(try calls("screencap://scrolling-capture?x=0&y=800&width=100&height=200") == [.error])
         #expect(try calls("screencap://capture-text?x=0&y=0&width=1441&height=10") == [.error])
         #expect(try calls("screencap://all-in-one?x=1900&y=0&width=100&height=100&display=2") == [.error])
-        // Touching the edges exactly is inside.
         #expect(try calls("screencap://capture-area?x=0&y=0&width=1440&height=900")
             == [.capture(.area, CGRect(x: 0, y: 0, width: 1440, height: 900), nil)])
     }
@@ -118,7 +111,6 @@ struct URLSchemeRouterTests {
     @Test func scrolling() throws {
         #expect(try calls("screencap://scrolling-capture") == [.capture(.scrolling, nil, nil)])
         let recorder = try run("screencap://scrolling-capture?x=200&y=100&width=900&height=700&start=true")
-        // Regions go through the handler's queue-aware entry point, not a bare notification (#102).
         #expect(recorder.calls == [.scrolling(CGRect(x: 200, y: 100, width: 900, height: 700),
                                               start: true, autoscroll: false)])
     }
@@ -132,8 +124,6 @@ struct URLSchemeRouterTests {
         let region = try run("screencap://capture-text?x=0&y=0&width=500&height=200")
         #expect(region.calls == [.captureText(CGRect(x: 0, y: 0, width: 500, height: 200), lineBreaks: true)])
     }
-
-    // MARK: - Files and windows
 
     @Test func fileCommandsPostTheirNotification() throws {
         let annotate = try run("screencap://open-annotate?filepath=\(Self.imagePath)")
@@ -173,8 +163,6 @@ struct URLSchemeRouterTests {
         #expect(try calls("screencap://capture-area?action=Copy") == [.error])
     }
 
-    // MARK: - Region mapping
-
     @Test func regionMapperUsesLowerLeftOriginAndOneBasedDisplays() {
         let region = Region(x: 0, y: 0, width: 100, height: 100, display: 2)
         #expect(RegionMapper.globalRect(for: region, displayFrames: Self.frames)
@@ -190,7 +178,6 @@ struct URLSchemeRouterTests {
     }
 }
 
-/// Every path exists and is a PNG.
 struct StubFileChecker: FileChecker {
     func isReadableFile(at url: URL) -> Bool { true }
     func contentType(of url: URL) -> UTType? { .png }

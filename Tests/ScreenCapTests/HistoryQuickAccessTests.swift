@@ -4,7 +4,6 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// #41 (files and records into Quick Access) and #53 (OCR text reaches history).
 @Suite("History ↔ Quick Access and OCR")
 @MainActor
 struct HistoryQuickAccessTests {
@@ -12,8 +11,6 @@ struct HistoryQuickAccessTests {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("history-\(UUID().uuidString)")
         return (try HistoryStore(directory: directory, retentionDays: nil), directory)
     }
-
-    // MARK: - #41
 
     @Test func recordIDLoadsTheRecordWithoutClearingClosed() async throws {
         let (store, directory) = try makeStore()
@@ -27,7 +24,6 @@ struct HistoryQuickAccessTests {
         #expect(result.kind == .window)
         #expect(result.context.app == "Notes")
         #expect(result.image.cgImage.width == 4)
-        // Loading alone doesn't drop it from Restore Recently Closed; the controller restores after show.
         #expect(await store.recentlyClosed().map(\.id) == [record.id])
     }
 
@@ -60,8 +56,6 @@ struct HistoryQuickAccessTests {
         #expect(await QuickAccessSource.result(url: missing, recordID: UUID(), history: nil) == nil)
         #expect(await store.records().isEmpty)
     }
-
-    // MARK: - #53
 
     @Test func textRequestCarriesRecordIDFromKeyOrResult() throws {
         let id = UUID()

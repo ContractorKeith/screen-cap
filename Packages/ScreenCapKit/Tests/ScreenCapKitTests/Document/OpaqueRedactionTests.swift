@@ -3,8 +3,6 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-// Opaque shapes used as redaction bars (#74): marked shapes bake into base.png like blur and pixelate.
-// Serialized: Vision + Core Image requests deadlock when run concurrently on CI runners.
 @Suite("Opaque-shape redactions", .serialized)
 struct OpaqueRedactionTests {
     private static let secret = RedactionTests.textRect
@@ -74,11 +72,8 @@ struct OpaqueRedactionTests {
 
     @Test func coverageOfTextLines() {
         let line = CGRect(x: 0, y: 100, width: 600, height: 20)
-        // Bar over one word of a long line.
         #expect(RedactionCoverage.coversText(CGRect(x: 200, y: 96, width: 80, height: 28), lines: [line]))
-        // Bar over the whole line.
         #expect(RedactionCoverage.coversText(CGRect(x: -5, y: 95, width: 610, height: 30), lines: [line]))
-        // A box in empty space, and a big panel that only grazes the line.
         #expect(!RedactionCoverage.coversText(CGRect(x: 0, y: 300, width: 100, height: 50), lines: [line]))
         #expect(!RedactionCoverage.coversText(CGRect(x: 0, y: 115, width: 400, height: 300), lines: [line]))
     }

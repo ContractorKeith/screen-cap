@@ -38,7 +38,6 @@ struct QuickAccessLayoutTests {
     }
 
     @Test func overflowWrapsIntoNextColumn() {
-        // 900 high fits 5 panels of 150 + 12 (16 + 5 * 162 - 12 = 814 <= 884); the 6th wraps.
         let frames = QuickAccessLayout.frames(for: Array(repeating: panel, count: 6), corner: .bottomRight, in: screen)
         #expect(frames[4].minX == 1440 - margin - 200)
         #expect(frames[5].minX == 1440 - margin - 200 - spacing - 200)

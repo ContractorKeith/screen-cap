@@ -3,7 +3,6 @@ import Foundation
 @testable import ScreenCapKit
 import Testing
 
-/// One test per annotation kind: render on a white 200 × 200 base, check specific pixels.
 @Suite("Renderer kinds")
 struct RendererKindTests {
     private typealias Fix = RenderFixtures
@@ -110,7 +109,6 @@ struct RendererKindTests {
         let points = [CGPoint(x: 20, y: 100), CGPoint(x: 100, y: 20), CGPoint(x: 180, y: 100)]
         let pixels = try Fix.render([Fix.annotation(.path(points: points, smoothed: smoothed))])
         for point in points.dropFirst().dropLast() { #expect(pixels[Int(point.x), Int(point.y) + 1].matches(blue)) }
-        // The Catmull-Rom curve passes (55, 55); the polyline passes (55, 65).
         #expect(pixels[55, 55].matches(smoothed ? blue : .white))
         #expect(pixels[55, 65].matches(smoothed ? .white : blue))
     }

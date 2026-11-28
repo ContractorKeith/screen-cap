@@ -4,11 +4,9 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-/// Drives the real coordinator flows with a fake screen source (#72, #75, #79).
 @Suite("Capture coordinator flows")
 @MainActor
 struct CaptureCoordinatorTests {
-    /// Hands back a solid image for any grab, after an optional delay, and logs the area rects.
     actor FakeSource: CaptureSource {
         let delay: Duration
         private(set) var areas: [CGRect] = []
@@ -34,7 +32,6 @@ struct CaptureCoordinatorTests {
         func shareableWindows() async throws -> [ShareableWindow] { [] }
     }
 
-    /// Records what reaches the sink instead of showing UI.
     final class RecordingSink: CaptureSink {
         var delivered: [(rect: CGRect, action: AfterCaptureAction)] = []
 
@@ -77,8 +74,6 @@ struct CaptureCoordinatorTests {
 
     private let rect = CGRect(x: 10, y: 20, width: 30, height: 40)
 
-    // MARK: - #72 Capture Text writes History
-
     @Test func captureTextWritesATextRecordWithItsOCRText() async throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -120,12 +115,9 @@ struct CaptureCoordinatorTests {
         #expect(setup.coordinator.lastOutcome?.exitStatus == 1)
     }
 
-    // MARK: - #75 Quick Access off
-
     @Test func quickAccessOffSaveFailureShowsHUDAndFails() async throws {
         let parent = try CaptureFlowFixTests.temporaryFolder()
         defer { try? FileManager.default.removeItem(at: parent) }
-        // A file where a folder is needed, so creating the save folder fails.
         let blocker = parent.appendingPathComponent("not-a-folder")
         try Data("x".utf8).write(to: blocker)
         let setup = harness(saveFolder: blocker.appendingPathComponent("Screenshots"))
@@ -135,7 +127,6 @@ struct CaptureCoordinatorTests {
 
         #expect(setup.alerts.outputFailed == [.save])
         #expect(setup.sink.delivered.isEmpty)
-        // `--quit` exits with this status.
         #expect(setup.coordinator.lastOutcome?.exitStatus == 1)
     }
 
@@ -160,8 +151,6 @@ struct CaptureCoordinatorTests {
         #expect(setup.sink.delivered.map(\.action) == [.overlay])
         #expect(setup.coordinator.lastOutcome == .delivered)
     }
-
-    // MARK: - #79 URL captures queue
 
     private func waitUntilIdle(_ coordinator: CaptureCoordinator) async throws {
         for _ in 0..<200 where !coordinator.isIdle {
@@ -202,8 +191,6 @@ struct CaptureCoordinatorTests {
         #expect(setup.sink.delivered.map(\.rect) == (1...(CaptureCoordinator.queueLimit + 1)).map(region))
     }
 
-    // MARK: - #102 text and scrolling regions queue too
-
     @Test func textRegionQueuesBehindARunningCapture() async throws {
         let setup = harness(source: FakeSource(delay: .milliseconds(30)))
         var lineBreaks: [Bool?] = []
@@ -218,7 +205,6 @@ struct CaptureCoordinatorTests {
 
         try await waitUntilIdle(setup.coordinator)
 
-        // The area finished before OCR grabbed its rect, and the URL's linebreaks reached the handler.
         #expect(await setup.source.areas == [region(1), region(2)])
         #expect(lineBreaks == [false])
         #expect(setup.alerts.busy == 0)
@@ -234,7 +220,6 @@ struct CaptureCoordinatorTests {
         setup.coordinator.capture(.area, rect: region(2), action: .pin, queueIfBusy: true)
         #expect(setup.coordinator.whenIdle("scrolling") {
             order.append("scrolling after \(setup.sink.delivered.count)")
-            // What the scrolling feature does: start its own capture, which must not be refused.
             setup.coordinator.capture(.area, rect: region(3), action: .pin)
         })
         #expect(order == ["now"])
@@ -266,8 +251,6 @@ struct CaptureCoordinatorTests {
         await first?.value
         #expect(setup.sink.delivered.count == 1)
     }
-
-    // MARK: - #79 front app
 
     @Test func frontAppSkipsScreenCapItself() {
         let own: pid_t = 42

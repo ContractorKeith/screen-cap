@@ -4,24 +4,14 @@ import Foundation
 import ScreenCapKit
 import Testing
 
-// Integration-level regression tests for the #38–#63 fixes and #78 (issue #80).
-// #53/#72 (Capture Text from the coordinator writes History) is covered by the capture worker's
-// coordinator-driven test in CaptureCoordinatorTests.swift (fix/r2-capture), not duplicated here.
-
-/// The repo root, for tests that read shipped sources.
 private let repoRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-
-// MARK: - #57 Reset All Settings covers every key
 
 @Suite("Regression: #57 settings reset")
 @MainActor
 struct SettingsResetRegressionTests {
-    /// UserDefaults keys that are deliberately not settings (see SettingsKeys' doc comment).
     static let notSettings: Set<String> = ["welcome.dontShowAgain", "permission.grantedBuild"]
 
-    /// Every UserDefaults key literal declared in App/: `static let …Key = "…"` and string-backed
-    /// key enums (`case x = "scrolling.x"`), plus the editor's `editor.<name>` keys.
     static func appDefaultsKeys() throws -> Set<String> {
         let patterns = [
             #"static let \w*[Kk]ey = "([^"]+)""#,
@@ -40,7 +30,6 @@ struct SettingsResetRegressionTests {
                 }
             }
         }
-        // Not a UserDefaults key: the Info.plist placeholder for Sparkle's public key.
         keys.remove(UpdaterConfiguration.placeholderKey)
         return keys
     }
@@ -72,8 +61,6 @@ struct SettingsResetRegressionTests {
     }
 }
 
-// MARK: - #41 History Restore reaches Quick Access
-
 @Suite("Regression: #41 restore to Quick Access", .serialized)
 @MainActor
 struct RestoreToQuickAccessRegressionTests {
@@ -91,7 +78,6 @@ struct RestoreToQuickAccessRegressionTests {
         let model = HistoryViewModel(store: store, retentionDays: { 30 })
         await model.reload()
 
-        // The History window's Restore button, through the real notification.
         HistoryActions(settings: settings, model: model).restore([record.id])
 
         let shown = await poll { quickAccess.items.contains { $0.result.historyRecordID == record.id } }
@@ -102,7 +88,6 @@ struct RestoreToQuickAccessRegressionTests {
     }
 }
 
-/// Waits up to ~2 s for `condition`.
 @MainActor
 private func poll(_ condition: @MainActor () async -> Bool) async -> Bool {
     for _ in 0..<100 {
@@ -112,15 +97,12 @@ private func poll(_ condition: @MainActor () async -> Bool) async -> Bool {
     return false
 }
 
-// MARK: - #48 same-second saves
-
 @Suite("Regression: #48 same-second saves")
 @MainActor
 struct SameSecondSaveRegressionTests {
     @Test func backToBackSavesNeverOverwrite() async throws {
         let folder = try CaptureFlowFixTests.temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        // Second-resolution name: these all land in the same second or two.
         let output = CaptureFlowFixTests.output(folder: folder, scale: .retina)
         let result = try CaptureFlowFixTests.retinaResult()
         var urls: [URL] = []
@@ -132,8 +114,6 @@ struct SameSecondSaveRegressionTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 5)
     }
 }
-
-// MARK: - #78 error handling
 
 @Suite("Regression: #78 pin, history, Quick Access, HUD")
 @MainActor
@@ -201,8 +181,8 @@ struct ErrorHandlingRegressionTests {
             return url
         }
         async let first = gate.save(key, save)
-        async let second = gate.save(key, save) // double-click
-        async let swipe = gate.save(key, save) // save swipe
+        async let second = gate.save(key, save)
+        async let swipe = gate.save(key, save)
         let results = await [first, second, swipe]
         #expect(runs == 1)
         #expect(results == [url, url, url])
@@ -243,22 +223,15 @@ struct ErrorHandlingRegressionTests {
     }
 
     @Test func hudWithAnActionIsNeverReplaced() {
-        // A plain message replaces plain ones.
         #expect(CaptureHUDStack.kept(hasButtons: [false]).isEmpty)
-        // Fullscreen on two displays, both saves failing: the first recovery HUD stays.
         #expect(CaptureHUDStack.kept(hasButtons: [true]) == [0])
         #expect(CaptureHUDStack.kept(hasButtons: [true, false, true]) == [0, 2])
-        // Bounded: the oldest goes past the cap.
         let many = Array(repeating: true, count: CaptureHUDStack.maxVisible + 2)
         #expect(CaptureHUDStack.kept(hasButtons: many).count == CaptureHUDStack.maxVisible - 1)
         #expect(CaptureHUDStack.kept(hasButtons: many).last == many.count - 1)
     }
 }
 
-// MARK: - #77 build number
-
-/// Runs the real stamping step (`scripts/stamp-version.sh`, which bundle.sh calls) on a copy of the
-/// shipped Info.plist, so it needs no built app (CI tests before `make bundle`, #135).
 @Suite("Regression: #77 build number")
 struct BuildNumberRegressionTests {
     private struct Stamped {
@@ -288,7 +261,7 @@ struct BuildNumberRegressionTests {
 
     @Test func stampsTheCommitCountAndVersion() throws {
         let source = try #require(NSDictionary(contentsOf: repoRoot.appendingPathComponent("App/Resources/Info.plist")))
-        #expect(source["CFBundleVersion"] as? String == "1") // the value that must never ship
+        #expect(source["CFBundleVersion"] as? String == "1")
 
         let stamped = try stamp(buildNumber: nil)
         #expect(stamped.status == 0)

@@ -5,11 +5,8 @@ import ImageIO
 import ScreenCapKit
 import Testing
 
-/// Exit codes, previous-area rules, aspect lock and saving (issues #46, #48, #50, #51, #60).
 @Suite("Capture flow fixes")
 struct CaptureFlowFixTests {
-    // MARK: - #46 `--quit`
-
     @Test func quitIsNotSwallowedAsACaptureValue() {
         let parsed = LaunchArguments.parse(["ScreenCap", "--capture", "--quit"])
         #expect(parsed.capture == nil)
@@ -34,8 +31,6 @@ struct CaptureFlowFixTests {
         #expect(CaptureOutcome.delivered.merged(with: .cancelled) == .delivered)
     }
 
-    // MARK: - #50 previous area
-
     @Test func ocrAndScrollingDoNotBecomeThePreviousArea() {
         #expect(!CaptureKind.text.remembersArea)
         #expect(!CaptureKind.scrolling.remembersArea)
@@ -45,8 +40,6 @@ struct CaptureFlowFixTests {
         #expect(!AllInOneChoice.scrolling.remembersArea)
         #expect(AllInOneChoice.timer.remembersArea)
     }
-
-    // MARK: - #60 aspect lock
 
     @Test func aspectLockIgnoresSlivers() {
         let sliver = CGRect(x: 0, y: 0, width: 200, height: 0)
@@ -66,8 +59,6 @@ struct CaptureFlowFixTests {
         let free = SelectionMath.rect(from: CGPoint(x: 100, y: 100), to: CGPoint(x: -50, y: 900), within: bounds)
         #expect(free == CGRect(x: 0, y: 100, width: 100, height: 700))
     }
-
-    // MARK: - #48 and #51 saving
 
     @MainActor static func output(folder: URL, scale: RetinaScale) -> CaptureOutput {
         let settings = AppSettings(store: InMemorySettingsStore())
@@ -115,7 +106,6 @@ struct CaptureFlowFixTests {
         let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
         let written = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
         #expect(written.width == 100)
-        // The capture handed to history, the editor and pins is untouched.
         #expect(result.image.cgImage.width == 200)
         #expect(result.image.scale == 2)
     }

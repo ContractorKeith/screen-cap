@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Stamps an Info.plist with the release version and build number (#77), called by bundle.sh.
-# CFBundleVersion is the build number Sparkle compares (sparkle:version), so it must increase every
-# release: the git commit count (override with BUILD_NUMBER). CFBundleShortVersionString comes from
-# ScreenCapKit.version. Usage: scripts/stamp-version.sh <Info.plist>
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

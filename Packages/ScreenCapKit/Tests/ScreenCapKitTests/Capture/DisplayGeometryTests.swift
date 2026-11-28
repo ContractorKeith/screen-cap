@@ -2,7 +2,6 @@ import CoreGraphics
 @testable import ScreenCapKit
 import Testing
 
-// Layouts use AppKit global points: primary display at origin, y up.
 private let retina = DisplayInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982), backingScale: 2)
 
 @Suite("DisplayGeometry")
@@ -12,7 +11,6 @@ struct DisplayGeometryTests {
         #expect(retina.pixelSize == CGSize(width: 3024, height: 1964))
         #expect(retina.pixelRect(forGlobalPoints: retina.frame) == CGRect(x: 0, y: 0, width: 3024, height: 1964))
 
-        // 100 pt from the left, 82 pt from the bottom: top edge is 982 - 182 = 800 pt down.
         let rect = CGRect(x: 100, y: 82, width: 200, height: 100)
         #expect(retina.pixelRect(forGlobalPoints: rect) == CGRect(x: 200, y: 1600, width: 400, height: 200))
         #expect(retina.globalPointRect(forPixelRect: CGRect(x: 200, y: 1600, width: 400, height: 200)) == rect)
@@ -37,7 +35,6 @@ struct DisplayGeometryTests {
         #expect(slices[1].pointRect == CGRect(x: 1512, y: 500, width: 100, height: 100))
         #expect(slices[1].pixelRect == CGRect(x: 0, y: 480, width: 100, height: 100))
 
-        // Shared edge belongs to the display on the right (half-open frames).
         #expect(geometry.display(containing: CGPoint(x: 1511.5, y: 10))?.id == 1)
         #expect(geometry.display(containing: CGPoint(x: 1512, y: 10))?.id == 2)
         #expect(geometry.display(bestFor: CGRect(x: 1500, y: 0, width: 100, height: 10))?.id == 2)
@@ -51,13 +48,12 @@ struct DisplayGeometryTests {
         #expect(geometry.display(containing: CGPoint(x: 0, y: 1000))?.id == 2)
         #expect(external.pixelPoint(forGlobalPoint: CGPoint(x: 0, y: 1000)) == CGPoint(x: 204, y: 1062))
 
-        // In Quartz space (y down from the primary's top) the display above sits at negative y.
         let quartz = CGRect(x: -204, y: -1080, width: 1920, height: 1080)
         #expect(geometry.appKitRect(fromQuartz: quartz) == external.frame)
         #expect(geometry.quartzRect(fromAppKit: external.frame) == quartz)
         #expect(geometry.quartzRect(fromAppKit: retina.frame) == retina.frame)
 
-        let window = CGRect(x: 100, y: 900, width: 300, height: 200) // straddles the seam
+        let window = CGRect(x: 100, y: 900, width: 300, height: 200)
         let slices = geometry.slices(forGlobalPoints: window)
         #expect(slices[0].pixelRect == CGRect(x: 200, y: 0, width: 600, height: 164))
         #expect(slices[1].pixelRect == CGRect(x: 304, y: 962, width: 300, height: 118))
@@ -100,7 +96,6 @@ struct DisplayGeometryTests {
         #expect(geometry.display(bestFor: rect)?.id == 1)
         #expect(geometry.primaryDisplay == retina)
 
-        // Quartz: right display's top (AppKit maxY 940) is 42 pt above the primary's top.
         #expect(geometry.quartzRect(fromAppKit: right.frame) == CGRect(x: 1512, y: 42, width: 2560, height: 1440))
     }
 
