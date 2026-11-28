@@ -106,7 +106,8 @@ struct UnsavedSaveFlowTests {
 
     @Test func secondQuitDuringAReviewIsRefusedWithoutAnotherReply() {
         let saver = FakeSaver()
-        let reviewer = QuitReviewer { [FakeWindow(answer: .saved, saver: saver)] }
+        let window = FakeWindow(answer: .saved, saver: saver)
+        let reviewer = QuitReviewer { [window] }
         var replies: [Bool] = []
         #expect(reviewer.start { replies.append($0) } == .terminateLater)
         #expect(reviewer.start { replies.append($0) } == .terminateCancel)

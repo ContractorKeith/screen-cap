@@ -63,7 +63,7 @@ struct SettingsResetRegressionTests {
 @Suite("Regression: #41 restore to Quick Access", .serialized)
 @MainActor
 struct RestoreToQuickAccessRegressionTests {
-    @Test func historyRestoreShowsThePanelAndClearsClosed() async throws {
+    @Test(.timeLimit(.minutes(1))) func historyRestoreShowsThePanelAndClearsClosed() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("restore-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = try HistoryStore(directory: directory, retentionDays: nil)
@@ -77,23 +77,19 @@ struct RestoreToQuickAccessRegressionTests {
         let model = HistoryViewModel(store: store, retentionDays: { 30 })
         await model.reload()
 
-        HistoryActions(settings: settings, model: model).restore([record.id])
+        let (changes, signalChange) = AsyncStream.makeStream(of: Void.self)
+        let observer = NotificationCenter.default.addObserver(forName: .historyRecordsChanged, object: nil,
+                                                              queue: nil) { _ in signalChange.yield() }
+        defer { NotificationCenter.default.removeObserver(observer) }
 
-        let shown = await poll { quickAccess.items.contains { $0.result.historyRecordID == record.id } }
-        #expect(shown, "Restore didn't put the record in Quick Access")
-        let cleared = await poll { await store.recentlyClosed().isEmpty }
-        #expect(cleared, "Restored record is still in Restore Recently Closed")
+        HistoryActions(settings: settings, model: model).restore([record.id])
+        for await _ in changes { break }
+
+        #expect(quickAccess.items.contains { $0.result.historyRecordID == record.id },
+                "Restore didn't put the record in Quick Access")
+        #expect(await store.recentlyClosed().isEmpty, "Restored record is still in Restore Recently Closed")
         for item in quickAccess.items { quickAccess.remove(item, markClosed: false) }
     }
-}
-
-@MainActor
-private func poll(_ condition: @MainActor () async -> Bool) async -> Bool {
-    for _ in 0..<100 {
-        if await condition() { return true }
-        try? await Task.sleep(for: .milliseconds(20))
-    }
-    return false
 }
 
 @Suite("Regression: #48 same-second saves")
@@ -169,37 +165,45 @@ struct ErrorHandlingRegressionTests {
         #expect(try Data(contentsOf: target) == Data("img".utf8))
     }
 
-    @Test func concurrentQuickAccessSavesWriteOnce() async {
+    @Test(.timeLimit(.minutes(1))) func concurrentQuickAccessSavesWriteOnce() async {
         let gate = QuickAccessSaveGate<QuickAccessSaveKey>()
         let key = QuickAccessSaveKey.record(UUID())
         var runs = 0
         let url = URL(fileURLWithPath: "/tmp/X.png")
+        let (release, finish) = AsyncStream.makeStream(of: Void.self)
         let save: @MainActor () async -> URL? = {
             runs += 1
-            try? await Task.sleep(for: .milliseconds(50))
+            for await _ in release { break }
             return url
         }
         async let first = gate.save(key, save)
         async let second = gate.save(key, save)
         async let swipe = gate.save(key, save)
+        let releaseSave = Task { finish.yield() }
+        await releaseSave.value
         let results = await [first, second, swipe]
         #expect(runs == 1)
         #expect(results == [url, url, url])
         #expect(!gate.isSaving(key))
     }
 
-    @Test func deleteDuringSaveSeesTheSavedFile() async {
+    @Test(.timeLimit(.minutes(1))) func deleteDuringSaveSeesTheSavedFile() async {
         let gate = QuickAccessSaveGate<QuickAccessSaveKey>()
         let key = QuickAccessSaveKey.record(UUID())
         #expect(await gate.pending(key) == nil)
         let url = URL(fileURLWithPath: "/tmp/Y.png")
+        let (started, markStarted) = AsyncStream.makeStream(of: Void.self)
+        let (release, finish) = AsyncStream.makeStream(of: Void.self)
         async let saved = gate.save(key) {
-            try? await Task.sleep(for: .milliseconds(50))
+            markStarted.yield()
+            for await _ in release { break }
             return url
         }
-        try? await Task.sleep(for: .milliseconds(10))
+        for await _ in started { break }
         #expect(gate.isSaving(key))
+        let releaseSave = Task { finish.yield() }
         #expect(await gate.pending(key) == url)
+        await releaseSave.value
         _ = await saved
     }
 
