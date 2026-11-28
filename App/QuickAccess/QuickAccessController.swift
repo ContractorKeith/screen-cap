@@ -27,9 +27,8 @@ final class QuickAccessController: CaptureSink {
         observe(.restoreRecentlyClosedRequested) { $0.restoreRecentlyClosed() }
         observe(.focusQuickAccessRequested) { $0.focusNewest() }
         observe(NSApplication.didChangeScreenParametersNotification) { $0.layout() }
-        observe(.addQuickAccessOverlayRequested) { controller, info in
-            controller.showRequested(url: info?[AutomationKey.url] as? URL,
-                                     recordID: info?[AutomationKey.recordID] as? UUID)
+        observe(.addQuickAccessOverlayRequested) { controller, request in
+            controller.showRequested(url: request.url, recordID: request.recordID)
         }
     }
 
@@ -226,17 +225,27 @@ final class QuickAccessController: CaptureSink {
         }
     }
 
+    struct Request: Sendable, Equatable {
+        var url: URL?
+        var recordID: UUID?
+
+        init(userInfo: [AnyHashable: Any]?) {
+            url = userInfo?[AutomationKey.url] as? URL
+            recordID = userInfo?[AutomationKey.recordID] as? UUID
+        }
+    }
+
     private func observe(_ name: Notification.Name, _ handler: @escaping @MainActor (QuickAccessController) -> Void) {
         observe(name) { controller, _ in handler(controller) }
     }
 
     private func observe(_ name: Notification.Name,
-                         _ handler: @escaping @MainActor (QuickAccessController, [AnyHashable: Any]?) -> Void) {
+                         _ handler: @escaping @MainActor (QuickAccessController, Request) -> Void) {
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
-            nonisolated(unsafe) let info = note.userInfo
-            MainActor.assumeIsolated {
+            let request = Request(userInfo: note.userInfo)
+            Task { @MainActor in
                 guard let self else { return }
-                handler(self, info)
+                handler(self, request)
             }
         }
     }

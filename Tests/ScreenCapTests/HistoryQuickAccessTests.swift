@@ -93,4 +93,13 @@ struct HistoryQuickAccessTests {
         #expect(model.visible.map(\.id) == [id])
         #expect(await TextCaptureController.addTextRecord(captured, to: nil) == nil)
     }
+
+    @Test func quickAccessRequestKeepsOnlyTypedValues() {
+        let id = UUID()
+        let url = URL(fileURLWithPath: "/tmp/a.png")
+        let typed = QuickAccessController.Request(userInfo: [AutomationKey.url: url, AutomationKey.recordID: id])
+        #expect(typed.url == url && typed.recordID == id)
+        let wrong = QuickAccessController.Request(userInfo: [AutomationKey.url: "x", AutomationKey.recordID: 3])
+        #expect(wrong == QuickAccessController.Request(userInfo: nil))
+    }
 }

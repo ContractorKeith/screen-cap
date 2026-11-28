@@ -40,7 +40,7 @@ final class TextCaptureController {
         let image = cgImage(info?["image"])
         let recordID = info?["recordID"] as? UUID ?? (info?["result"] as? CaptureResult)?.historyRecordID
         return Request(
-            rect: rect, image: image.map(SendableImage.init), url: info?[AutomationKey.url] as? URL,
+            rect: rect, image: image, url: info?[AutomationKey.url] as? URL,
             recordID: recordID, lineBreaks: info?[AutomationKey.lineBreaks] as? Bool
         )
     }
@@ -50,13 +50,9 @@ final class TextCaptureController {
         return (value as! CGImage) // swiftlint:disable:this force_cast
     }
 
-    struct SendableImage: @unchecked Sendable {
-        let cgImage: CGImage
-    }
-
     struct Request: Sendable {
         var rect: CGRect?
-        var image: SendableImage?
+        var image: CGImage?
         var url: URL?
         var recordID: UUID?
         var lineBreaks: Bool?
@@ -64,7 +60,7 @@ final class TextCaptureController {
 
     private func handle(_ request: Request) async {
         do {
-            if let image = request.image?.cgImage {
+            if let image = request.image {
                 try await recognize(image, recordID: request.recordID, keepLineBreaks: request.lineBreaks)
             } else if let url = request.url {
                 guard let image = Self.loadImage(at: url) else {

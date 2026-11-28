@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import ScreenCapKit
 
-struct EditorSnapshot: @unchecked Sendable {
+struct EditorSnapshot: Sendable {
     var document: Document
     var baseImage: CGImage
     var layers: [String: CGImage]
