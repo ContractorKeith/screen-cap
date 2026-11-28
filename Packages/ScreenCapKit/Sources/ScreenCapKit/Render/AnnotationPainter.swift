@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// Draws one vector annotation into a context whose CTM maps image pixels, top-left origin.
 enum AnnotationPainter {
     static func draw(_ annotation: Annotation, layers: [String: CGImage], scale: Double, in context: CGContext) {
         let style = annotation.style
@@ -9,7 +8,6 @@ enum AnnotationPainter {
         defer { context.restoreGState() }
         context.setAlpha(min(max(style.opacity, 0), 1))
 
-        // Highlights multiply onto what's below; a transparency layer would composite normally.
         if case let .highlight(region, color) = annotation.kind {
             context.setBlendMode(.multiply)
             drawHighlight(region, color: color, width: style.strokeWidth, in: context)
@@ -17,14 +15,11 @@ enum AnnotationPainter {
         }
 
         if let shadow = style.shadow { setShadow(shadow, scale: scale, in: context) }
-        // One layer per annotation so opacity and shadow apply to the shape as a whole
-        // (an arrow's shaft and head don't double up where they overlap).
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         drawShape(annotation.kind, style: style, layers: layers, in: context)
         context.endTransparencyLayer()
     }
 
-    /// Shadow offsets live in the context's base space, which is unflipped and unscaled.
     static func setShadow(_ shadow: Document.Shadow, scale: Double, in context: CGContext) {
         context.setShadow(offset: CGSize(width: shadow.offset.width * scale, height: -shadow.offset.height * scale),
                           blur: shadow.radius * scale, color: shadow.color.cgColor)
@@ -57,7 +52,7 @@ enum AnnotationPainter {
         case let .imageLayer(layerName, rect):
             if let image = layers[layerName] { context.drawUpright(image, in: rect.standardized) }
         case .highlight, .blur, .pixelate, .spotlight:
-            break // Drawn by the caller.
+            break
         }
     }
 
@@ -104,8 +99,6 @@ enum AnnotationPainter {
         }
     }
 
-    // MARK: - Primitives
-
     static func fill(_ path: CGPath, color: RGBAColor, in context: CGContext) {
         context.addPath(path)
         context.setFillColor(color.cgColor)
@@ -121,7 +114,6 @@ enum AnnotationPainter {
         context.strokePath()
     }
 
-    /// Optional fill, then the outline.
     private static func fillAndStroke(_ path: CGPath, style: Annotation.Style, in context: CGContext) {
         if let fillColor = style.fillColor { fill(path, color: fillColor, in: context) }
         if style.strokeWidth > 0 { stroke(path, color: style.strokeColor, width: style.strokeWidth, in: context) }

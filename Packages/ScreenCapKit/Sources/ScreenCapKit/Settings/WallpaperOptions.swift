@@ -1,10 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// The background drawn behind "window with background" captures (PLAN §3.1, Settings → Wallpaper).
 public struct WallpaperOptions: Codable, Equatable, Sendable {
     public enum Style: String, Codable, CaseIterable, Sendable {
-        /// The current desktop picture.
         case desktop
         case solid, gradient, image
     }
@@ -13,11 +11,8 @@ public struct WallpaperOptions: Codable, Equatable, Sendable {
     public var solidColor: RGBAColor
     public var gradientStart: RGBAColor
     public var gradientEnd: RGBAColor
-    /// Degrees, clockwise from left→right (90 = top→bottom), as in `Document.BackgroundFill`.
     public var gradientAngle: Double
-    /// Custom image for `.image`.
     public var imageURL: URL?
-    /// Points of background around the window on every side.
     public var padding: Double
 
     public static let paddingRange: ClosedRange<Double> = 0...200
@@ -40,12 +35,8 @@ public struct WallpaperOptions: Codable, Equatable, Sendable {
         self.padding = padding
     }
 
-    /// Layer name the compositor looks up for `.desktop` / `.image` fills.
     public static let imageLayerName = "wallpaper"
 
-    /// The `Document.Background` for these options. `hasImage` says whether the caller will
-    /// supply the decoded desktop picture or custom image under `imageLayerName` in `layers`;
-    /// without one the `.desktop` / `.image` styles fall back to the gradient.
     public func background(hasImage: Bool) -> Document.Background {
         let clamped = min(max(padding, Self.paddingRange.lowerBound), Self.paddingRange.upperBound)
         return Document.Background(fill: fill(hasImage: hasImage), padding: clamped)

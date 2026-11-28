@@ -1,11 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// Bounds and point mapping for annotation geometry, used by move and resize.
-
 extension Annotation.Kind {
-    /// Smallest rect containing the annotation's geometry (stroke width not included).
-    /// `CGRect.null` for a path with no points.
     public var bounds: CGRect {
         switch self {
         case let .arrow(start, end, style):
@@ -28,8 +24,6 @@ extension Annotation.Kind {
         }
     }
 
-    /// Returns a copy with every point passed through `transform`.
-    /// `scale` multiplies radii that should grow with the shape (counter radius).
     public func mapped(scale: Double = 1, _ transform: (CGPoint) -> CGPoint) -> Self {
         switch self {
         case let .arrow(start, end, style):
@@ -51,7 +45,6 @@ extension Annotation.Kind {
         }
     }
 
-    /// Replaces the rect of a rect-based kind; other kinds are returned unchanged.
     func withRect(_ rect: CGRect) -> Self {
         switch self {
         case let .rectangle(_, filled, cornerRadius):

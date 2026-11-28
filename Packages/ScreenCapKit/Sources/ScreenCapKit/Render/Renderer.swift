@@ -1,20 +1,13 @@
 import CoreGraphics
 import Foundation
 
-/// Draws a `Document` with Core Graphics. The editor canvas and the exporter both draw through
-/// this one type, so what you see is what gets saved (PLAN §4).
-///
-/// Model geometry is in image pixels with a top-left origin; the renderer sets up the flip
-/// and scale itself, so callers hand it an unflipped context.
 public struct Renderer: Sendable {
-    /// Pixel effects hook for blur, pixelate and spotlight. Defaults to the Effects-backed renderer.
     public var redaction: any RedactionRenderer
 
     public init(redaction: any RedactionRenderer = EffectsRedactionRenderer()) {
         self.redaction = redaction
     }
 
-    /// Output size in pixels for `document` under `options`; `(0, 0)` for invalid or oversized geometry.
     public static func pixelSize(for document: Document, options: RenderOptions) -> (width: Int, height: Int) {
         let canvas = layout(for: document, options: options).canvas
         let scaled = CGSize(width: (canvas.width * options.scale).rounded(),
@@ -24,8 +17,6 @@ public struct Renderer: Sendable {
         return (Int(scaled.width), Int(scaled.height))
     }
 
-    /// Renders `document` into a new sRGB RGBA bitmap of `pixelSize(for:options:)`.
-    /// `layers` maps layer names (image layers, custom or bundled backgrounds) to images.
     public func image(
         for document: Document,
         baseImage: CGImage,
@@ -47,9 +38,6 @@ public struct Renderer: Sendable {
         return image
     }
 
-    /// Draws into a caller-provided context whose base space is `pixelSize(for:options:)` pixels
-    /// with the usual bottom-left origin (any bitmap or PDF context). Graphics state is restored.
-    /// Redaction effects need pixels to read back, so they only apply in bitmap contexts.
     public func draw(
         _ document: Document,
         baseImage: CGImage,
@@ -81,17 +69,13 @@ public struct Renderer: Sendable {
             case .blur, .pixelate, .spotlight:
                 applyRedaction(annotation.kind, origin: origin, scale: scale, in: context)
             default:
-                // Shapes used as redactions paint fully opaque (#99).
                 AnnotationPainter.draw(annotation.solidCover, layers: layers, scale: scale, in: context)
             }
         }
     }
 
-    // MARK: - Layout
-
     struct Layout {
         var canvas: CGSize
-        /// Where the base image (and the annotation coordinate space) sits on the canvas.
         var imageFrame: CGRect
         var background: Document.Background?
         var scale: Double
@@ -121,9 +105,6 @@ public struct Renderer: Sendable {
                       background: background, scale: options.scale)
     }
 
-    // MARK: - Redaction
-
-    /// Snapshots the canvas, lets the hook transform it, and draws the result back 1:1.
     private func applyRedaction(_ kind: Annotation.Kind, origin: CGPoint, scale: Double, in context: CGContext) {
         guard let snapshot = context.makeImage() else { return }
         let mapped = kind.mapped(scale: scale) { point in
@@ -138,7 +119,6 @@ public struct Renderer: Sendable {
     }
 }
 
-/// Fill, padding, corner radius and shadow behind the base image (PLAN §3.3 Background tool).
 enum BackgroundPainter {
     static func draw(_ background: Document.Background, layout: Renderer.Layout, baseImage: CGImage,
                      layers: [String: CGImage], in context: CGContext) {
@@ -152,7 +132,6 @@ enum BackgroundPainter {
         case let .linearGradient(stops, angle):
             drawGradient(stops: stops, angle: angle, in: canvasRect, context: context)
         case let .bundled(name), let .customImage(name):
-            // Bundled backgrounds live in the app, so callers pass them in `layers` too.
             if let image = layers[name] { drawAspectFill(image, in: canvasRect, context: context) }
         }
 
@@ -168,7 +147,6 @@ enum BackgroundPainter {
         context.restoreGState()
     }
 
-    /// `angle` in degrees: 0 = left to right, 90 = bottom to top (model y points down).
     private static func drawGradient(stops: [Document.GradientStop], angle: Double, in rect: CGRect,
                                      context: CGContext) {
         guard !stops.isEmpty, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return }

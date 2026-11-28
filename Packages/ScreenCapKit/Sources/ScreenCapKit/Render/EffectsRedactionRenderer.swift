@@ -1,11 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// Default redaction hook: applies the destructive Effects pixelate, blur and spotlight (PLAN §5.6).
-///
-/// Blur radius and block size are document pixels, so they are multiplied by the render scale to
-/// look the same at 1x and 2x. `seed` drives the secure-mode noise; one renderer gives identical
-/// output on every redraw, so the editor canvas doesn't shimmer while you work.
 public struct EffectsRedactionRenderer: RedactionRenderer {
     public var seed: UInt64
 
@@ -32,7 +27,6 @@ public struct EffectsRedactionRenderer: RedactionRenderer {
         }
     }
 
-    /// Runs `effect`; if it fails, blacks out `rect` rather than leave the secret readable.
     private func redact(_ rect: CGRect, in canvas: CGImage, _ effect: () throws -> CGImage) -> CGImage? {
         if let result = try? effect() { return result }
         guard let bitmap = try? EffectsBitmap(image: canvas) else { return nil }
@@ -43,7 +37,6 @@ public struct EffectsRedactionRenderer: RedactionRenderer {
 }
 
 extension Redaction.BlurMode {
-    /// The Effects mode for a document blur annotation's mode.
     init(_ mode: Annotation.BlurMode) {
         switch mode {
         case .secure: self = .secure

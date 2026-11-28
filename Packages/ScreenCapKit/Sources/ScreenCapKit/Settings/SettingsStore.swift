@@ -1,14 +1,10 @@
 import Foundation
 
-/// Raw key-value storage behind `AppSettings`. Values are JSON-encoded `Data` so one
-/// small protocol covers every setting type.
 public protocol SettingsStore: AnyObject {
     func data(forKey key: String) -> Data?
     func set(_ data: Data?, forKey key: String)
 }
 
-/// Production store: standard defaults by default. A suite name must not equal the app's
-/// bundle identifier; macOS rejects that and silently drops every write.
 public final class UserDefaultsSettingsStore: SettingsStore {
     private let defaults: UserDefaults
 
@@ -25,7 +21,6 @@ public final class UserDefaultsSettingsStore: SettingsStore {
     }
 }
 
-/// Test store: a plain dictionary.
 public final class InMemorySettingsStore: SettingsStore {
     public private(set) var values: [String: Data]
 
