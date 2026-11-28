@@ -165,16 +165,19 @@ enum EditorGeometry {
     }
 
     static func quadSamples(_ start: CGPoint, _ control: CGPoint, _ end: CGPoint, count: Int = 24) -> [CGPoint] {
-        (0...count).map { step -> CGPoint in
+        (0...count).map { step in
             let along = Double(step) / Double(count)
-            let rest = 1 - along
-            let startWeight: Double = rest * rest
-            let controlWeight: Double = 2 * rest * along
-            let endWeight: Double = along * along
-            let x: Double = startWeight * start.x + controlWeight * control.x + endWeight * end.x
-            let y: Double = startWeight * start.y + controlWeight * control.y + endWeight * end.y
-            return CGPoint(x: x, y: y)
+            return CGPoint(x: quadratic(start.x, control.x, end.x, at: along),
+                           y: quadratic(start.y, control.y, end.y, at: along))
         }
+    }
+
+    private static func quadratic(_ start: Double, _ control: Double, _ end: Double, at along: Double) -> Double {
+        lerp(lerp(start, control, along), lerp(control, end, along), along)
+    }
+
+    private static func lerp(_ from: Double, _ to: Double, _ along: Double) -> Double {
+        from + (to - from) * along
     }
 
     private static func hitsEllipse(_ rect: CGRect, _ point: CGPoint, reach: Double, solid: Bool) -> Bool {

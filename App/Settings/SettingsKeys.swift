@@ -8,7 +8,7 @@ enum SettingsKeys {
         settingsTab,
         QuickAccessPreferences.showAfterCaptureKey,
         TextRecognitionPreferences.copyBarcodePayloadKey,
-        "EditorRedactionBakeConfirmed"
+        EditorDocumentModel.redactionBakeConfirmedKey
     ]
 
     static let scrolling: [String] = [
