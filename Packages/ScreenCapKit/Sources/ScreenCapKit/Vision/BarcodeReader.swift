@@ -2,12 +2,9 @@ import CoreGraphics
 import Foundation
 import Vision
 
-/// A decoded QR code or barcode.
 public struct Barcode: Sendable, Equatable {
-    /// `VNBarcodeSymbology` raw value, e.g. `VNBarcodeSymbology.qr.rawValue`.
     public var symbology: String
     public var payload: String
-    /// Bounding box in image pixels, top-left origin.
     public var boundingBox: CGRect
 
     public init(symbology: String, payload: String, boundingBox: CGRect) {
@@ -16,7 +13,6 @@ public struct Barcode: Sendable, Equatable {
         self.boundingBox = boundingBox
     }
 
-    /// The payload as a URL when it is an http(s) link, so the UI can offer to open it.
     public var url: URL? {
         let trimmed = payload.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmed),
@@ -27,11 +23,9 @@ public struct Barcode: Sendable, Equatable {
     }
 }
 
-/// Reads QR codes and barcodes with `VNDetectBarcodesRequest`.
 public struct BarcodeReader: Sendable {
     public init() {}
 
-    /// Every barcode with a string payload found in `image`.
     public func read(in image: CGImage) async throws -> [Barcode] {
         try await VisionGeometry.perform {
             let request = VNDetectBarcodesRequest()

@@ -1,10 +1,6 @@
-// Automation: renders an AutomationCommand back to a screencap:// URL.
-// Output always parses back to the same command (see the round-trip tests).
-
 import Foundation
 
 public enum URLSchemeBuilder {
-    /// The canonical URL for a command: lowercase name, only the parameters that differ from "not given".
     public static func url(for command: AutomationCommand) -> URL {
         var components = URLComponents()
         components.scheme = ScreenCapKit.urlScheme
@@ -13,16 +9,12 @@ public enum URLSchemeBuilder {
             URLQueryItem(name: item.name, value: item.value.map(encode))
         }
         components.percentEncodedQueryItems = items.isEmpty ? nil : items
-        // A fixed scheme, a known host and fully encoded query items always form a URL.
         guard let url = components.url else { preconditionFailure("Unbuildable URL for \(command.name)") }
         return url
     }
 
-    /// Query-value characters left unencoded: `URLComponents` keeps `&`, `=` and `+` literal,
-    /// which would split or alter a value, so those are encoded too (`#` and `%` already are).
     static let valueAllowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=+#%"))
 
-    /// Percent-encodes a query value so it parses back unchanged.
     static func encode(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: valueAllowed) ?? value
     }
@@ -82,7 +74,6 @@ public enum URLSchemeBuilder {
         URLQueryItem(name: "filepath", value: url.path)
     }
 
-    /// Whole numbers print without a trailing ".0" so URLs stay readable.
     private static func format(_ value: Double) -> String {
         value.rounded() == value && abs(value) < 1e15 ? String(Int(value)) : String(value)
     }

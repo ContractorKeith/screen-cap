@@ -2,9 +2,7 @@ import CoreGraphics
 import Foundation
 import Vision
 
-/// On-device OCR with `VNRecognizeTextRequest`.
 public actor TextRecognizer {
-    /// Speed/accuracy trade-off, mirrors `VNRequestTextRecognitionLevel`.
     public enum Level: Sendable {
         case accurate
         case fast
@@ -19,7 +17,6 @@ public actor TextRecognizer {
 
     public init() {}
 
-    /// Recognizes text in `image`. With `languages == nil` Vision detects the language itself.
     public func recognize(
         in image: CGImage,
         languages: [String]? = nil,
@@ -31,14 +28,12 @@ public actor TextRecognizer {
         )
     }
 
-    /// Language codes (e.g. "en-US", "ja-JP") Vision can recognize at `level`.
     public func supportedLanguages(level: Level = .accurate) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level.vision
         return try request.supportedRecognitionLanguages()
     }
 
-    /// Shared, actor-free implementation (also used by `TextLineDetector`).
     static func recognize(
         in image: CGImage,
         languages: [String]?,

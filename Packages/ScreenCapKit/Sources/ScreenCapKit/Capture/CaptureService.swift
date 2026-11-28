@@ -1,17 +1,8 @@
-// Thin ScreenCaptureKit wrapper: display, area and window stills (PLAN §5.1, §5.2).
-// Needs the real screen and Screen Recording permission, so it is not unit-tested;
-// the geometry and cropping it relies on are.
 import AppKit
 import ScreenCaptureKit
 
-/// Captures stills with `SCScreenshotManager`. No persistent streams.
-///
-/// Our own app's windows (overlays, Quick Access, pins) are always excluded, except the ones
-/// `includedOwnWindows` returns (the desktop-icon covers, which must show up in captures).
 public actor CaptureService {
-    /// Supplies the current display arrangement.
     public typealias GeometryProvider = @Sendable () async -> DisplayGeometry
-    /// Supplies our own window IDs that display captures should keep.
     public typealias WindowIDProvider = @Sendable () async -> Set<CGWindowID>
 
     private let excludedBundleIdentifier: String?
@@ -19,11 +10,6 @@ public actor CaptureService {
     private let geometryProvider: GeometryProvider
     private let includedOwnWindows: WindowIDProvider
 
-    /// - Parameters:
-    ///   - excludedBundleIdentifier: App whose windows never appear in captures. Defaults to this app.
-    ///   - showsCursor: Draw the mouse cursor into display captures.
-    ///   - geometryProvider: Source of display frames and scales. Defaults to `NSScreen`.
-    ///   - includedOwnWindows: Our own windows to keep in display captures despite the exclusion.
     public init(
         excludedBundleIdentifier: String? = Bundle.main.bundleIdentifier ?? ScreenCapKit.bundleIdentifier,
         showsCursor: Bool = false,
@@ -36,7 +22,6 @@ public actor CaptureService {
         self.includedOwnWindows = includedOwnWindows
     }
 
-    /// Captures one whole display at its native pixel size.
     public func captureDisplay(_ id: CGDirectDisplayID) async throws -> CapturedImage {
         let geometry = await geometryProvider()
         let content = try await Self.shareableContent()
@@ -49,7 +34,6 @@ public actor CaptureService {
         return try await Self.capture(Unchecked(request), showsCursor: showsCursor)
     }
 
-    /// Captures every display in parallel, in `DisplayGeometry` order. Used for the frozen overlay.
     public func captureAllDisplays() async throws -> [CapturedImage] {
         let geometry = await geometryProvider()
         let content = try await Self.shareableContent()
@@ -70,10 +54,6 @@ public actor CaptureService {
         }
     }
 
-    /// Captures a global point rect by grabbing every display it touches and compositing them.
-    ///
-    /// A rect spanning displays comes back whole, at the highest backing scale it touches.
-    /// For frozen-screen selection, composite existing stills with `AreaCompositor.image(of:geometry:stills:)`.
     public func captureArea(pointRect: CGRect) async throws -> CapturedImage {
         let geometry = await geometryProvider()
         let slices = geometry.slices(forGlobalPoints: pointRect)
@@ -88,9 +68,6 @@ public actor CaptureService {
         return image
     }
 
-    /// Captures one window on its own, so overlapping windows don't show through.
-    ///
-    /// - Parameter includeShadow: Keep the system window shadow (with transparent surround).
     public func captureWindow(id: CGWindowID, includeShadow: Bool) async throws -> CapturedImage {
         let geometry = await geometryProvider()
         let content = try await Self.shareableContent()
@@ -103,7 +80,6 @@ public actor CaptureService {
         return try await Self.capture(Unchecked(request))
     }
 
-    /// On-screen windows, front to back, excluding our own app and zero-size windows.
     public func shareableWindows() async throws -> [ShareableWindow] {
         let geometry = await geometryProvider()
         let content = try await Self.shareableContent()
@@ -124,8 +100,6 @@ public actor CaptureService {
         return ShareableWindow.orderedFrontToBack(windows, zOrder: Self.windowZOrder())
     }
 
-    // MARK: - ScreenCaptureKit plumbing
-
     private func excludedApps(in content: SCShareableContent) -> [SCRunningApplication] {
         guard let excludedBundleIdentifier else { return [] }
         return content.applications.filter { $0.bundleIdentifier == excludedBundleIdentifier }
@@ -141,7 +115,6 @@ public actor CaptureService {
         Unchecked(try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true))
     }
 
-    /// Window IDs frontmost first. Window metadata only; no pixels are read here.
     private static func windowZOrder() -> [CGWindowID] {
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
@@ -179,8 +152,6 @@ public actor CaptureService {
         config.ignoreShadowsSingleWindow = !request.includeShadow
         config.showsCursor = false
         var image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-        // With the shadow, the first capture squeezes window + shadow into the frame size; re-capture
-        // larger so the window body stays one pixel per pixel (see WindowShadow).
         if request.includeShadow, let body = WindowShadow.opaqueBounds(of: image),
            let size = WindowShadow.fullSize(
                canvas: CGSize(width: image.width, height: image.height),
@@ -191,7 +162,6 @@ public actor CaptureService {
             config.height = Int(size.height)
             image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
         }
-        // Drop canvas past the shadow and even out the margins so the window sits centered (#100).
         if request.includeShadow, let trimmed = WindowShadow.trimmed(image) { image = trimmed }
         return CapturedImage(cgImage: image, scale: scale, pointRect: request.frame, displayID: request.displayID)
     }
@@ -211,7 +181,6 @@ private struct WindowRequest {
     let includeShadow: Bool
 }
 
-/// Carries ScreenCaptureKit objects across tasks. They are immutable snapshots, but not marked Sendable.
 private struct Unchecked<Value>: @unchecked Sendable {
     let value: Value
     init(_ value: Value) { self.value = value }

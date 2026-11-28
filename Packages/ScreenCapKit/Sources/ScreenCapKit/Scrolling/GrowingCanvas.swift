@@ -1,8 +1,5 @@
-// Growing bitmap the stitcher appends strips to (PLAN §5.4 step 5).
 import CoreGraphics
 
-/// An RGBA bitmap that grows along the scroll axis in doubling chunks, so appending stays
-/// linear overall instead of copying the whole image on every frame.
 final class GrowingCanvas {
     let axis: ScrollAxis
     let breadth: Int
@@ -20,7 +17,6 @@ final class GrowingCanvas {
 
     private var capacity: Int { storage?.length(along: axis) ?? 0 }
 
-    /// Copies `lines` of `frame` onto the end of the canvas.
     func append(lines: Range<Int>, of frame: PixelFrame) {
         guard !lines.isEmpty else { return }
         reserve(length + lines.count)
@@ -29,7 +25,6 @@ final class GrowingCanvas {
         length += lines.count
     }
 
-    /// Appends `lines` lines of a dashed red-and-white seam marking a gap in the content.
     func appendSeam(lines: Int) {
         guard lines > 0 else { return }
         reserve(length + lines)
@@ -51,7 +46,6 @@ final class GrowingCanvas {
         length += lines
     }
 
-    /// The canvas content followed by `extra` lines of `frame`, as a new image.
     func makeImage(appending extra: Range<Int>, of frame: PixelFrame) -> CGImage? {
         guard let output = makeBitmap(length: length + extra.count) else { return nil }
         if let storage {
@@ -61,7 +55,6 @@ final class GrowingCanvas {
         return output.context.makeImage()
     }
 
-    /// Grows storage to hold at least `needed` lines, doubling (min 1024 lines) up to `maxLength`.
     private func reserve(_ needed: Int) {
         guard needed > capacity else { return }
         let target = min(max(needed, capacity * 2, 1024), max(needed, maxLength))
