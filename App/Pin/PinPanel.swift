@@ -1,17 +1,11 @@
 import AppKit
 
-/// What a pin asks its controller to do (context menu and shortcuts).
 enum PinCommand {
     case copy, save, annotate, toggleLock, close
 }
 
-/// One floating screenshot: always on top, every Space, above full-screen apps.
-///
-/// Keys when focused: ⌘+/⌘− zoom, ⌘[/⌘] opacity, arrows nudge (⇧ ×10), ⌘L lock, ⌘C copy,
-/// ⌘W or Esc close. Double-click toggles 100% and fit; edge drags keep the aspect ratio.
 @MainActor
 final class PinPanel: NSPanel, NSWindowDelegate {
-    /// The image's size at 1x, in points.
     let pointSize: CGSize
     private(set) var lockState = PinLockState.interactive
     private let imageView: PinImageView
@@ -39,11 +33,8 @@ final class PinPanel: NSPanel, NSWindowDelegate {
     override var canBecomeKey: Bool { lockState.acceptsKeyboard }
     override var canBecomeMain: Bool { false }
 
-    // MARK: Size and zoom
-
     var scale: CGFloat { PinMath.scale(of: frame.size, pointSize: pointSize) }
 
-    /// Resizes to `scale` × 1x, keeping the top-left corner where it is.
     func setScale(_ scale: CGFloat, animate: Bool = false) {
         let size = PinMath.size(for: pointSize, scale: scale)
         let frame = NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height)
@@ -67,8 +58,6 @@ final class PinPanel: NSPanel, NSWindowDelegate {
     func windowDidMove(_ notification: Notification) { onFrameChange?(self) }
     func windowDidResize(_ notification: Notification) { onFrameChange?(self) }
 
-    // MARK: Opacity, nudge, lock
-
     func stepOpacity(_ steps: Int) {
         alphaValue = PinMath.opacity(Double(alphaValue), steps: steps)
     }
@@ -85,12 +74,9 @@ final class PinPanel: NSPanel, NSWindowDelegate {
         if !lockState.acceptsKeyboard, isKeyWindow { resignKey() }
     }
 
-    // MARK: Keys
-
-    /// Handles a key; returns false if it isn't a pin shortcut.
     func handleKey(_ event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if event.keyCode == 53 { // Esc
+        if event.keyCode == 53 {
             onCommand?(self, .close)
             return true
         }
@@ -106,7 +92,6 @@ final class PinPanel: NSPanel, NSWindowDelegate {
 
     private static let arrows: [UInt16: PinMath.Arrow] = [123: .left, 124: .right, 125: .down, 126: .up]
 
-    /// ⌘-key shortcuts by `charactersIgnoringModifiers`.
     private static let commandKeys: [String: @MainActor (PinPanel) -> Void] = [
         "=": { $0.zoom(steps: 1) }, "+": { $0.zoom(steps: 1) },
         "-": { $0.zoom(steps: -1) }, "_": { $0.zoom(steps: -1) },
@@ -114,8 +99,6 @@ final class PinPanel: NSPanel, NSWindowDelegate {
         "l": { $0.onCommand?($0, .toggleLock) }, "c": { $0.onCommand?($0, .copy) },
         "s": { $0.onCommand?($0, .save) }, "w": { $0.onCommand?($0, .close) }
     ]
-
-    // MARK: Context menu
 
     func contextMenu() -> NSMenu {
         let menu = NSMenu()
@@ -139,7 +122,6 @@ final class PinPanel: NSPanel, NSWindowDelegate {
     }
 }
 
-/// Draws the pinned image scaled to fill, with an optional Lock Mode border.
 @MainActor
 final class PinImageView: NSView {
     weak var panel: PinPanel?

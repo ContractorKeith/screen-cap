@@ -2,19 +2,16 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Window-level UI state that isn't part of the document.
 @MainActor
 @Observable
 final class EditorUIState {
     enum Panel: String, CaseIterable { case style = "Style", background = "Background" }
 
     var panel: Panel = .style
-    /// Short confirmation shown in the toolbar ("Copied", "Saved to Desktop").
     var status: String?
     var showsTransformSheet = false
 }
 
-/// One editor window: hosts the SwiftUI chrome around the AppKit canvas and runs file commands.
 @MainActor
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
     let model: EditorDocumentModel
@@ -23,7 +20,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     let preferences: EditorPreferences
     let canvas: CanvasView
     let scrollView: NSScrollView
-    /// Called when the window closes, so the coordinator can release it.
     var onClose: ((EditorWindowController) -> Void)?
     private var isTornDown = false
 
@@ -72,12 +68,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         window?.makeFirstResponder(canvas)
-        // Fit once the hosting view has laid out the scroll view.
         DispatchQueue.main.async { [weak self] in self?.zoomToFit(nil) }
         detectTextIfNeeded()
     }
 
-    /// Finds text in a new base image, for automatic "Use as redaction" flags.
     private func detectTextIfNeeded() {
         guard model.detectedText?.image !== model.baseImage, model.textDetection == nil else { return }
         Task { [model] in await model.detectedTextLines() }
@@ -97,7 +91,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         window?.representedURL = model.fileURL
     }
 
-    /// Shows `message` in the toolbar for two seconds.
     func flash(_ message: String) {
         chrome.status = message
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
@@ -109,8 +102,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         let alert = NSAlert(error: error)
         if let window { alert.beginSheetModal(for: window) } else { alert.runModal() }
     }
-
-    // MARK: - Zoom
 
     @objc func zoomIn(_ sender: Any?) { setMagnification(ZoomMath.zoomIn(from: scrollView.magnification)) }
     @objc func zoomOut(_ sender: Any?) { setMagnification(ZoomMath.zoomOut(from: scrollView.magnification)) }
@@ -131,8 +122,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         scrollView.setMagnification(ZoomMath.clamp(value), centeredAt: center)
         canvas.needsDisplay = true
     }
-
-    // MARK: - Close
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard hasUnsavedChanges else { return true }
@@ -155,9 +144,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         tearDown()
     }
 
-    /// Releases a closed window (#111). The hosting view's `EditorView` holds this controller
-    /// strongly and the controller owns the window, so the content view must go to break the
-    /// cycle; the model's callback, canvas caches and pending text detection go with it.
     private func tearDown() {
         guard !isTornDown else { return }
         isTornDown = true
@@ -172,7 +158,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
-/// Editor window that routes shortcuts through a private key menu, since the app has no main menu.
 final class EditorWindow: NSWindow {
     var keyMenu: NSMenu?
 
@@ -182,7 +167,6 @@ final class EditorWindow: NSWindow {
     }
 }
 
-/// Clip view that keeps a canvas smaller than the viewport centered.
 final class CenteringClipView: NSClipView {
     override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
         var rect = super.constrainBoundsRect(proposedBounds)
@@ -194,8 +178,6 @@ final class CenteringClipView: NSClipView {
     }
 }
 
-/// Shortcuts for the editor window. Actions go to the first responder: the canvas (or the text
-/// view while editing text), then the window controller.
 @MainActor
 enum EditorKeyMenu {
     static func make() -> NSMenu {

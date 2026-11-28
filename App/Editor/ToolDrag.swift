@@ -2,13 +2,9 @@ import CoreGraphics
 import Foundation
 import ScreenCapKit
 
-/// Turns a tool drag (or click) into annotation geometry. Pure, so it is unit-tested.
 enum ToolDrag {
-    /// Drags shorter than this (pixels) on a shape tool are treated as accidental.
     static let minimumDrag: Double = 3
 
-    /// Annotation kind for a drag from `start` to `end` with `tool`. Nil when the drag is too
-    /// short to make that object (except click tools: counter and text).
     static func kind(for tool: EditorTool, from start: CGPoint, to end: CGPoint, constrain: Bool,
                      options: ToolOptions, nextCounter: Int = 1) -> Annotation.Kind? {
         let length = EditorGeometry.distance(start, end)
@@ -28,7 +24,6 @@ enum ToolDrag {
         return rectKind(tool, rect: rect, options: options)
     }
 
-    /// Freehand pencil or highlighter stroke from raw drag points.
     static func freehand(_ tool: EditorTool, points: [CGPoint], options: ToolOptions) -> Annotation.Kind? {
         guard let first = points.first else { return nil }
         let thinned = thin(points, minimumSpacing: 1.5)
@@ -43,12 +38,10 @@ enum ToolDrag {
         }
     }
 
-    /// Default box for a click-to-type text object.
     static func defaultTextRect(at point: CGPoint, fontSize: Double) -> CGRect {
         CGRect(x: point.x, y: point.y - fontSize * 0.7, width: max(fontSize * 8, 160), height: fontSize * 1.6)
     }
 
-    /// Control point for a new curved arrow: the midpoint, pushed sideways by a quarter of the length.
     static func defaultControl(from start: CGPoint, to end: CGPoint) -> CGPoint {
         let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
         let dx = end.x - start.x, dy = end.y - start.y
@@ -83,7 +76,6 @@ enum ToolDrag {
         }
     }
 
-    /// Drops points closer than `minimumSpacing` to the last kept one (always keeps the last).
     static func thin(_ points: [CGPoint], minimumSpacing: Double) -> [CGPoint] {
         guard var last = points.first else { return [] }
         var result = [last]
@@ -96,7 +88,6 @@ enum ToolDrag {
     }
 }
 
-/// Crop presets and snapping (PLAN §3.3: free, 1:1, 4:3, 16:9, custom; snaps to edges).
 enum CropAspect: Hashable, Sendable, CaseIterable {
     case free, square, fourThree, sixteenNine, custom
 
@@ -110,7 +101,6 @@ enum CropAspect: Hashable, Sendable, CaseIterable {
         }
     }
 
-    /// Width ÷ height, or nil for free. `custom` uses the caller's ratio.
     func ratio(custom: CGSize) -> Double? {
         switch self {
         case .free: nil
@@ -123,11 +113,8 @@ enum CropAspect: Hashable, Sendable, CaseIterable {
 }
 
 enum CropMath {
-    /// Snap distance in image pixels.
     static let snapThreshold: Double = 8
 
-    /// Crop rect for a drag from `start` to `end`: aspect-constrained when `ratio` is set,
-    /// snapped to `edges` within `threshold`, and clamped to `bounds`.
     static func rect(from start: CGPoint, to end: CGPoint, ratio: Double?, bounds: CGRect,
                      edges: CropEdges = CropEdges(), threshold: Double = snapThreshold) -> CGRect {
         var target = end
@@ -142,7 +129,6 @@ enum CropMath {
         return rect.intersection(bounds).standardized
     }
 
-    /// Snaps each edge of `rect` independently to the nearest edge within `threshold`.
     static func snapped(_ rect: CGRect, to edges: CropEdges, bounds: CGRect,
                         threshold: Double = snapThreshold) -> CGRect {
         let xEdges = edges.xEdges + [bounds.minX, bounds.maxX], yEdges = edges.yEdges + [bounds.minY, bounds.maxY]
@@ -159,7 +145,6 @@ enum CropMath {
         return nearest
     }
 
-    /// Integral pixel rect inside the image, for the actual crop.
     static func pixelRect(_ rect: CGRect, imageSize: CGSize) -> CGRect {
         CGRect(origin: .zero, size: imageSize).intersection(rect.standardized.integral)
     }
@@ -174,20 +159,16 @@ enum CropMath {
     }
 }
 
-/// Detected UI edges the crop snaps to, in image pixels.
 struct CropEdges: Equatable, Sendable {
     var xEdges: [Double] = []
     var yEdges: [Double] = []
 }
 
-/// Zoom levels and fit math for the canvas. Magnification 1 shows one image pixel per view point.
 enum ZoomMath {
     static let steps: [Double] = [0.05, 0.1, 0.125, 0.25, 0.333, 0.5, 0.667, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
     static var minimum: Double { steps[0] }
     static var maximum: Double { steps[steps.count - 1] }
 
-    /// Largest magnification that shows all of `content` inside `viewport` less `margin` on each
-    /// side, never above `maxScale` (so small images aren't blown up).
     static func fit(content: CGSize, in viewport: CGSize, margin: Double = 20, maxScale: Double = 1) -> Double {
         guard content.width > 0, content.height > 0 else { return 1 }
         let width = max(viewport.width - margin * 2, 1), height = max(viewport.height - margin * 2, 1)

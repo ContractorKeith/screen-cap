@@ -1,9 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// Keyboard, edit commands (reached through the editor's key menu and the responder chain),
-// the context menu, and image drops.
-
 extension CanvasView: NSMenuItemValidation {
     override func keyDown(with event: NSEvent) {
         let shift = event.modifierFlags.contains(.shift)
@@ -35,7 +32,6 @@ extension CanvasView: NSMenuItemValidation {
         }
     }
 
-    /// Single-letter tool shortcuts (no modifiers).
     private func handleCharacterKey(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option])
         guard modifiers.isEmpty, let character = event.charactersIgnoringModifiers?.lowercased().first,
@@ -45,8 +41,6 @@ extension CanvasView: NSMenuItemValidation {
         }
         if tool == .crop { model.beginCrop() } else { model.tool = tool }
     }
-
-    // MARK: - Edit commands
 
     @objc func copy(_ sender: Any?) {
         guard let payload = model.clipboardPayload(), let data = try? JSONEncoder().encode(payload) else { return }
@@ -60,7 +54,6 @@ extension CanvasView: NSMenuItemValidation {
         model.deleteSelection()
     }
 
-    /// Pastes copied annotations, or an image from the pasteboard as a new image layer.
     @objc func paste(_ sender: Any?) {
         let pasteboard = NSPasteboard.general
         if let data = pasteboard.data(forType: NSPasteboard.PasteboardType(AnnotationClipboard.pasteboardType)),
@@ -81,7 +74,6 @@ extension CanvasView: NSMenuItemValidation {
     @objc func bringToFront(_ sender: Any?) { model.arrange(.front) }
     @objc func sendToBack(_ sender: Any?) { model.arrange(.back) }
 
-    /// While text is being edited, undo belongs to the text view.
     @objc func undo(_ sender: Any?) {
         if let editor = textEditor { editor.undoManager?.undo() } else { model.undo() }
     }
@@ -101,8 +93,6 @@ extension CanvasView: NSMenuItemValidation {
         default: true
         }
     }
-
-    // MARK: - Context menu
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = imagePoint(event)
@@ -127,8 +117,6 @@ extension CanvasView: NSMenuItemValidation {
         }
         return menu
     }
-
-    // MARK: - Image drop
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         NSImage.canInit(with: sender.draggingPasteboard) ? .copy : []

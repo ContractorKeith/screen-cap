@@ -3,16 +3,12 @@ import QuickLook
 import ScreenCapKit
 import SwiftUI
 
-/// Grid of recent captures with a kind filter, search, actions and a storage footer.
 struct HistoryView: View {
     @Bindable var model: HistoryViewModel
     let actions: HistoryActions
     @State private var confirmingDelete = false
-    /// Keyboard focus on the grid (#130): arrows, Return, Space, ⌘C and ⌫ work while it's set.
     @FocusState private var gridFocused: Bool
-    /// Measured grid width, for how many columns ↑/↓ jump.
     @State private var gridWidth: CGFloat = 0
-    /// Space shows the focused capture in Quick Look.
     @State private var previewURL: URL?
 
     private static let cellMinimum: CGFloat = 180
@@ -88,8 +84,6 @@ struct HistoryView: View {
             .accessibilityHint("Double-click to open in the editor")
     }
 
-    /// Grid keys (#130): arrows move (⇧ extends), Return opens, Space quick-looks, ⌘C copies,
-    /// ⌘A selects all, ⌫ deletes after confirming. Anything else passes on (Tab moves focus).
     private func handleKey(_ press: KeyPress, proxy: ScrollViewProxy) -> KeyPress.Result {
         let command = press.modifiers.contains(.command)
         if let move = Self.gridMove(press.key), !command {
@@ -219,11 +213,9 @@ struct HistoryView: View {
     }
 }
 
-/// One thumbnail with its kind badge, date and app.
 private struct HistoryCell: View {
     let record: CaptureRecord
     let isSelected: Bool
-    /// The keyboard cursor while the grid has focus (#130).
     let hasFocusRing: Bool
 
     var body: some View {
@@ -283,7 +275,6 @@ private struct HistoryCell: View {
                               source: record.appName ?? record.windowTitle, closed: record.closedAt != nil)
     }
 
-    /// Set for very tall or wide captures (scrolling), whose thumbnail shows only the start (#133).
     private var elongation: Thumbnailer.Elongation? {
         Thumbnailer.elongation(width: record.pixelWidth, height: record.pixelHeight)
     }
@@ -291,8 +282,6 @@ private struct HistoryCell: View {
     @ViewBuilder private var thumbnail: some View {
         if let image = ThumbnailCache.image(at: record.thumbnailURL) {
             if let elongation {
-                // Fill the cell from the top (or leading edge) so older, uncropped thumbnails of
-                // long captures read the same as new cropped ones instead of a sliver.
                 Color.clear
                     .overlay(alignment: elongation == .tall ? .top : .leading) {
                         Image(nsImage: image).resizable().scaledToFill()
@@ -307,7 +296,6 @@ private struct HistoryCell: View {
     }
 }
 
-/// Thumbnails are small and immutable per record, so decoded images are cached by URL.
 @MainActor
 private enum ThumbnailCache {
     private static let cache = NSCache<NSURL, NSImage>()

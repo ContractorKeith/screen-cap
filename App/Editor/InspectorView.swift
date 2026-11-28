@@ -2,7 +2,6 @@ import AppKit
 import ScreenCapKit
 import SwiftUI
 
-/// Right-hand sidebar: Style for the tool and selection, or the Background panel.
 struct InspectorView: View {
     let controller: EditorWindowController
     @Bindable var model: EditorDocumentModel
@@ -32,12 +31,10 @@ struct InspectorView: View {
     }
 }
 
-/// Stroke, fill, shadow, opacity and the kind-specific options.
 struct StylePanel: View {
     @Bindable var model: EditorDocumentModel
     @Bindable var settings: AppSettings
 
-    /// Style shown: the first selected object's, else the tool's.
     private var style: Annotation.Style { model.selectedAnnotations.first?.style ?? model.options.style }
 
     var body: some View {
@@ -76,7 +73,6 @@ struct StylePanel: View {
     }
 }
 
-/// Options that only apply to some kinds; each shows when the tool or selection uses it.
 struct KindOptionsSection: View {
     @Bindable var model: EditorDocumentModel
 
@@ -180,8 +176,6 @@ struct KindOptionsSection: View {
     }
 }
 
-/// "Use as redaction" for filled shapes (#74). Automatic until toggled: on for an opaque shape
-/// over text Vision found in the image.
 struct RedactionToggle: View {
     @Bindable var model: EditorDocumentModel
 
@@ -216,7 +210,6 @@ struct RedactionToggle: View {
     }
 }
 
-/// A titled slider that reports live changes and the end of a drag (to close the undo group).
 struct LabeledSlider: View {
     let title: String
     let value: Double
@@ -243,7 +236,6 @@ struct LabeledSlider: View {
     }
 }
 
-/// Color well, screen sampler and the saved palette (editable: + adds, right-click removes).
 struct ColorSection: View {
     let title: String?
     let color: RGBAColor
