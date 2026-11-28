@@ -33,6 +33,15 @@ struct EditorGeometryTests {
         #expect(EditorGeometry.hits(solid, at: CGPoint(x: 50, y: 50), tolerance: 3))
     }
 
+    @Test func quadSamplesRunFromStartToEndThroughTheCurveMidpoint() {
+        let start = CGPoint(x: 0, y: 0), control = CGPoint(x: 50, y: 100), end = CGPoint(x: 100, y: 0)
+        let samples = EditorGeometry.quadSamples(start, control, end, count: 4)
+        #expect(samples.count == 5)
+        #expect(samples.first == start)
+        #expect(samples.last == end)
+        #expect(samples[2] == CGPoint(x: 50, y: 50))
+    }
+
     @Test func curvedArrowHitsAlongCurveNotChord() {
         let start = CGPoint(x: 0, y: 0), end = CGPoint(x: 100, y: 0), control = CGPoint(x: 50, y: 100)
         let arrow = annotation(.arrow(start: start, end: end, style: .curved(control: control)))

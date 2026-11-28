@@ -100,13 +100,16 @@ extension AutomationCommand.SettingsTab {
 final class SettingsWindowController {
     private let settings: AppSettings
     private let updater: UpdaterController
-    var history: HistoryStore?
-    let navigation = SettingsNavigation()
-    private var window: NSWindow?
+    let history: HistoryStore?
+    let navigation: SettingsNavigation
+    private(set) var window: NSWindow?
 
-    init(settings: AppSettings, updater: UpdaterController) {
+    init(settings: AppSettings, history: HistoryStore?, updater: UpdaterController,
+         navigation: SettingsNavigation = SettingsNavigation()) {
         self.settings = settings
+        self.history = history
         self.updater = updater
+        self.navigation = navigation
     }
 
     static let autosaveName = "ScreenCapSettingsWindow"
