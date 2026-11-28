@@ -176,8 +176,8 @@ enum EditorGeometry {
         lerp(lerp(start, control, along), lerp(control, end, along), along)
     }
 
-    private static func lerp(_ from: Double, _ to: Double, _ along: Double) -> Double {
-        from + (to - from) * along
+    private static func lerp(_ from: Double, _ target: Double, _ along: Double) -> Double {
+        from + (target - from) * along
     }
 
     private static func hitsEllipse(_ rect: CGRect, _ point: CGPoint, reach: Double, solid: Bool) -> Bool {
