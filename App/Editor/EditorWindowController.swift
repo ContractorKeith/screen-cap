@@ -19,7 +19,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     let settings: AppSettings
     let preferences: EditorPreferences
     let canvas: CanvasView
-    let scrollView: NSScrollView
+    let scrollView: FittingScrollView
     var onClose: ((EditorWindowController) -> Void)?
     private var isTornDown = false
 
@@ -37,6 +37,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         window.tabbingMode = .disallowed
         super.init(window: window)
         window.delegate = self
+        scrollView.onFirstLayout = { [weak self] in self?.zoomToFit(nil) }
         window.keyMenu = EditorKeyMenu.make()
         model.tool = preferences.initialTool
         model.options = preferences.toolOptions
@@ -48,8 +49,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    private static func makeScrollView(documentView: NSView) -> NSScrollView {
-        let scrollView = NSScrollView()
+    private static func makeScrollView(documentView: NSView) -> FittingScrollView {
+        let scrollView = FittingScrollView()
         scrollView.contentView = CenteringClipView()
         scrollView.documentView = documentView
         scrollView.hasVerticalScroller = true
@@ -68,7 +69,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         window?.makeFirstResponder(canvas)
-        DispatchQueue.main.async { [weak self] in self?.zoomToFit(nil) }
         detectTextIfNeeded()
     }
 
@@ -150,6 +150,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         model.onChange = nil
         model.textDetection?.cancel()
         canvas.releaseResources()
+        scrollView.onFirstLayout = nil
         scrollView.documentView = nil
         window?.contentView = nil
         window?.delegate = nil
@@ -164,6 +165,17 @@ final class EditorWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if keyMenu?.performKeyEquivalent(with: event) == true { return true }
         return super.performKeyEquivalent(with: event)
+    }
+}
+
+final class FittingScrollView: NSScrollView {
+    var onFirstLayout: (() -> Void)?
+
+    override func layout() {
+        super.layout()
+        guard contentSize.width > 0, contentSize.height > 0, let fit = onFirstLayout else { return }
+        onFirstLayout = nil
+        fit()
     }
 }
 
