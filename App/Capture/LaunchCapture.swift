@@ -1,12 +1,8 @@
 import AppKit
 import ScreenCapKit
 
-// `--capture <kind> [--quit]`: the same path as the shortcut, plus an exit status for scripts.
-
-/// What a launch does before any capture runs. Pure, so the exit decision is testable (#135).
 enum LaunchStart: Equatable {
     case none
-    /// Bad arguments: never starts a capture; with `--quit` it exits with this outcome's status (3).
     case refused(CaptureOutcome)
     case capture(CaptureKind)
 }
@@ -19,7 +15,6 @@ extension LaunchArguments {
 }
 
 extension CaptureCoordinator {
-    /// Runs the launch capture. With `--quit`, exits once it is fully delivered, non-zero if it wasn't.
     func runLaunchCapture(_ launch: LaunchArguments) {
         let summary = launch.capture?.rawValue ?? "invalid"
         appLog.notice("Launch capture: \(summary, privacy: .public)")
@@ -51,7 +46,6 @@ extension CaptureCoordinator {
         }
     }
 
-    /// Terminates normally (so cleanup runs), then exits with the outcome's status.
     private static func quit(with outcome: CaptureOutcome) {
         let status = outcome.exitStatus
         if status == 0 {
@@ -60,7 +54,6 @@ extension CaptureCoordinator {
             appLog.error("--quit: \(outcome.reason, privacy: .public); exiting \(status)")
             FileHandle.standardError.write(Data("ScreenCap: \(outcome.reason)\n".utf8))
         }
-        // NSApp.terminate always exits 0; this observer runs after the delegate's cleanup.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                queue: nil) { _ in exit(status) }
         NSApp.terminate(nil)

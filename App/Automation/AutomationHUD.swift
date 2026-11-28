@@ -1,8 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// A small non-activating panel near the top of the screen that fades out by itself.
-/// Used for URL scheme errors so a script never blocks on a modal alert.
 @MainActor
 enum AutomationHUD {
     private static var panel: NSPanel?

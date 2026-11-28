@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-// Mouse and keyboard handling. Views forward events here in global AppKit points.
 extension SelectionOverlay {
     private enum KeyCode {
         static let escape: UInt16 = 53
@@ -62,7 +61,6 @@ extension SelectionOverlay {
         confirm(rect)
     }
 
-    /// ⇧ pressed or released mid-drag: lock to the current ratio, or unlock.
     func modifiersChanged(shift: Bool) {
         if state.isDragging { updateDrag(shift: shift) }
     }
@@ -79,7 +77,6 @@ extension SelectionOverlay {
         redraw()
     }
 
-    /// Returns true if the key was handled.
     func handleKey(_ event: NSEvent) -> Bool {
         switch event.keyCode {
         case KeyCode.escape: escape()
@@ -118,7 +115,6 @@ extension SelectionOverlay {
         redraw()
     }
 
-    /// Return: capture the hovered window, the current rect, or the previous area.
     private func confirmCurrent() {
         if state.mode == .window {
             if let window = state.hoveredWindow { finish(.window(window)) }
@@ -132,7 +128,6 @@ extension SelectionOverlay {
         }
     }
 
-    /// A finished selection: All-In-One shows its toolbar; everything else captures it.
     private func confirm(_ rect: CGRect) {
         state.rect = rect
         state.lastSelection = rect
@@ -143,8 +138,6 @@ extension SelectionOverlay {
             finish(.area(rect))
         }
     }
-
-    // MARK: - All-In-One toolbar
 
     func showToolbar(for rect: CGRect) {
         hideToolbar()
@@ -179,8 +172,6 @@ extension SelectionOverlay {
             finish(.allInOne(choice, rect))
         }
     }
-
-    // MARK: - Fixed size (⌘K)
 
     private func showSizeField() {
         removeSizeField()

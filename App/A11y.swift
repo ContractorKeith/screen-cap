@@ -1,14 +1,9 @@
 import Foundation
 import ScreenCapKit
 
-/// VoiceOver labels in one place (#117), so tests can check that none read as SF Symbol names.
 enum A11y {
-    // MARK: Editor toolbar
-
-    /// Spoken name for a toolbar tool. Uses the same title as the tooltip, never `tool.symbol`.
     static func toolLabel(_ tool: EditorTool) -> String { tool.title }
 
-    /// "Shortcut: V" for the tool's single-key shortcut.
     static func toolHint(_ tool: EditorTool) -> String {
         tool.key.map { "Shortcut: \(String($0).uppercased())" } ?? ""
     }
@@ -18,18 +13,14 @@ enum A11y {
     static let cropAspect = "Crop aspect ratio"
     static let inspectorPanel = "Inspector panel"
 
-    /// Resize sheet fields (#132); their visible "Width (px)" captions aren't attached to them.
     static let resizeWidth = "Width in pixels"
     static let resizeHeight = "Height in pixels"
-
-    // MARK: Inspector
 
     static let pickScreenColor = "Pick color from screen"
     static let addToPalette = "Add current color to palette"
     static let swatchHint = "Applies this color. Right-click to remove it from the palette."
     static let selected = "Selected"
 
-    /// Spoken name for a color: a plain color word, plus opacity when it isn't opaque.
     static func colorName(_ color: RGBAColor) -> String {
         let name = baseColorName(color)
         guard color.alpha < 0.995 else { return name }
@@ -48,7 +39,6 @@ enum A11y {
         return high < 0.45 ? "Dark \(name)" : name
     }
 
-    /// Upper bounds (exclusive) for gray brightness and hue in degrees.
     private static let grays: [(below: Double, name: String)] = [
         (0.15, "Black"), (0.45, "Dark Gray"), (0.75, "Gray"), (0.95, "Light Gray")
     ]
@@ -72,10 +62,8 @@ enum A11y {
         return degrees < 0 ? degrees + 360 : degrees
     }
 
-    /// "Background: Dusk" for a bundled background thumbnail.
     static func background(_ name: String) -> String { "Background: \(name)" }
 
-    /// "Align top left" for the background alignment grid.
     static func alignment(_ alignment: Document.Alignment) -> String {
         let words: String = switch alignment {
         case .center: "center"
@@ -91,26 +79,16 @@ enum A11y {
         return "Align \(words)"
     }
 
-    // MARK: Settings
-
-    /// "After capture: Area" for each row's action popup.
     static func afterCaptureLabel(_ row: String) -> String { "After capture: \(row)" }
 
-    /// Advanced → History retention popup (#132).
     static let historyRetention = "Keep captures for"
 
-    // MARK: Quick Access
-
-    /// The ask-before-deleting alert for an unsaved capture (#147).
     static let quickAccessDeleteConfirmation = "Confirm delete of unsaved capture"
-
-    // MARK: History
 
     static let historySearch = "Search captures"
     static let historyKindFilter = "Capture kind filter"
     static let historyGrid = "Captures"
 
-    /// "Area capture, Oct 31, 4:08 PM, Google Chrome".
     static func historyThumbnail(kind: String, date: Date, source: String?, closed: Bool) -> String {
         let when = date.formatted(.dateTime.month(.abbreviated).day().hour().minute())
         var parts = ["\(kind) capture", when]
@@ -119,9 +97,6 @@ enum A11y {
         return parts.joined(separator: ", ")
     }
 
-    // MARK: Shortcuts
-
-    /// Spells out modifier glyphs so VoiceOver reads "Control Shift 4" instead of "⌃⇧4".
     static func spokenShortcut(_ glyphs: String) -> String {
         let names: [Character: String] = ["⌃": "Control", "⌥": "Option", "⇧": "Shift", "⌘": "Command",
                                           "⇥": "Tab", "⏎": "Return", "↩": "Return", "⌫": "Delete",

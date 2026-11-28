@@ -1,33 +1,18 @@
 import ScreenCapKit
 
-/// Hidden command-line options for automation and CI smoke tests:
-/// `ScreenCap --capture <kind> [--action save|copy|overlay|annotate|pin] [--window <app>] [--region x,y,w,h] [--quit]`.
-/// `--window` skips the window picker and captures that app's frontmost window (name or bundle ID).
-/// `--region` is read by `ScrollingLaunchOptions`; here it is only validated (#119): a bad value with
-/// `--quit` is a usage error (exit 3, never the interactive overlay); without `--quit` it warns and
-/// falls back to selecting interactively.
-///
-/// With `--quit` the process exits once the capture is fully delivered (OCR included), with
-/// status 0 delivered, 1 failed, 2 cancelled, 3 not started (no permission or bad arguments).
 struct LaunchArguments: Equatable {
     var capture: CaptureKind?
     var action: AfterCaptureAction?
     var windowApp: String?
-    /// Quit once the capture is delivered.
     var quitAfterCapture = false
-    /// Our own options given a missing or unknown value, e.g. `--capture bogus`.
     var problems: [String] = []
-    /// Non-fatal notes for stderr, e.g. a bad `--region` without `--quit` falling back to the overlay.
     var warnings: [String] = []
 
     static let regionUsage = "--region must be x,y,w,h in plain decimals with a positive size"
 
-    /// Parses `CommandLine.arguments` (the first element, the executable, is skipped).
-    /// Unknown options are ignored, so system-added arguments like `-NSDocumentRevisionsDebugMode` pass.
-    /// A value that starts with `--` is never consumed, so `--capture --quit` still quits.
     static func parse(_ arguments: [String]) -> LaunchArguments {
         var result = LaunchArguments()
-        var badRegion: String? // kept until every option is read, since `--quit` may come later
+        var badRegion: String?
         var index = 1
         while index < arguments.count {
             let option = arguments[index]
@@ -61,7 +46,6 @@ struct LaunchArguments: Equatable {
         }
     }
 
-    /// #119: with `--quit` a bad region is a usage error; without it, warn and select interactively.
     private mutating func report(badRegion: String?) {
         guard let badRegion else { return }
         let message = "\(Self.regionUsage), got \(badRegion)"
@@ -72,6 +56,5 @@ struct LaunchArguments: Equatable {
         }
     }
 
-    /// True if the launch asked for an automated capture (valid or not).
     var requestsCapture: Bool { capture != nil || !problems.isEmpty }
 }

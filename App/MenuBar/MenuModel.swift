@@ -1,22 +1,16 @@
 import AppKit
 @preconcurrency import KeyboardShortcuts
 
-/// One row of the status menu, declared as data. Features add rows to `AppMenu.entries`
-/// rather than editing `MenuBarController`.
 enum MenuEntry {
     case item(MenuAction)
     case submenu(String, [MenuEntry])
     case separator
 }
 
-/// A clickable row.
 struct MenuAction {
     var title: String
-    /// Shows the global shortcut as the item's key hint (kept in sync when the user rebinds it).
     var shortcut: KeyboardShortcuts.Name?
-    /// Plain key equivalent with ⌘, e.g. "," for Settings. Ignored when `shortcut` is set.
     var keyEquivalent = ""
-    /// Checkmark state, re-read every time the menu opens.
     var isOn: (@MainActor () -> Bool)?
     var perform: @MainActor () -> Void
 
@@ -30,7 +24,6 @@ struct MenuAction {
     }
 }
 
-/// Turns `MenuEntry` lists into `NSMenu`s.
 @MainActor
 enum MenuBuilder {
     static func menu(from entries: [MenuEntry], title: String = "") -> NSMenu {
@@ -57,7 +50,6 @@ enum MenuBuilder {
         }
     }
 
-    /// Re-reads every checkmark, recursively.
     static func refreshStates(in menu: NSMenu) {
         for item in menu.items {
             (item.representedObject as? MenuActionHandler)?.refresh(item)
@@ -66,7 +58,6 @@ enum MenuBuilder {
     }
 }
 
-/// Runs a `MenuAction`. Kept alive as the item's `representedObject` (`target` is weak).
 @MainActor
 final class MenuActionHandler: NSObject {
     let model: MenuAction

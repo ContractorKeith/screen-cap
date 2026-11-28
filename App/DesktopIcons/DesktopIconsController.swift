@@ -1,26 +1,19 @@
 import AppKit
 import QuartzCore
 
-/// Hides desktop icons by covering each screen with a borderless window that draws the
-/// current wallpaper, just above Finder's icon layer and below every app window.
-/// Finder's own defaults are never touched, so quitting (or crashing) brings the icons back.
 @MainActor
 final class DesktopIconsController {
-    /// What the URL scheme and menu can ask for.
     enum Change: Equatable, Sendable {
         case hide, show, toggle
     }
 
-    /// Above the desktop icons, below normal windows.
     static let coverLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
 
     private(set) var isHidden = false
-    /// True while hidden only for the duration of a capture.
     private var isTemporary = false
     private var covers: [NSWindow] = []
     private var observers: [NSObjectProtocol] = []
 
-    /// Window numbers of the covers, so captures keep them despite excluding our own app.
     var coverWindowIDs: Set<CGWindowID> {
         Set(covers.map { CGWindowID($0.windowNumber) })
     }
@@ -55,7 +48,6 @@ final class DesktopIconsController {
         appLog.notice("Desktop icons shown")
     }
 
-    /// Hides for one capture. Returns false (and does nothing) if already hidden.
     func beginTemporaryHide() -> Bool {
         guard !isHidden else { return false }
         hide()
@@ -63,12 +55,9 @@ final class DesktopIconsController {
         return true
     }
 
-    /// Ends a temporary hide; a hide the user asked for in between is kept.
     func endTemporaryHide() {
         if isTemporary { show() }
     }
-
-    // MARK: - Covers
 
     private func rebuildCovers() {
         covers.forEach { $0.orderOut(nil) }
@@ -93,7 +82,6 @@ final class DesktopIconsController {
         return window
     }
 
-    /// Mirrors the desktop picture's scaling options as closely as a layer allows.
     private static func drawWallpaper(of screen: NSScreen, into view: NSView) {
         let workspace = NSWorkspace.shared
         let options = workspace.desktopImageOptions(for: screen) ?? [:]
@@ -111,7 +99,6 @@ final class DesktopIconsController {
         }
     }
 
-    /// Rebuilds on display changes and Space switches (each Space can have its own wallpaper).
     private func observeChanges() {
         let rebuild: @Sendable (Notification) -> Void = { [weak self] _ in
             MainActor.assumeIsolated { if self?.isHidden == true { self?.rebuildCovers() } }

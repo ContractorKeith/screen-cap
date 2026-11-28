@@ -1,7 +1,6 @@
 import AppKit
 import ScreenCapKit
 
-/// The live `AutomationHandling`: the capture coordinator, Settings, desktop icons and HUD.
 @MainActor
 final class AppAutomationHandler: AutomationHandling {
     private let coordinator: CaptureCoordinator
@@ -15,7 +14,6 @@ final class AppAutomationHandler: AutomationHandling {
         self.desktopIconsController = desktopIcons
     }
 
-    /// Scripts fire captures back to back, so these queue behind a running one (#79).
     func capture(_ kind: CaptureKind, rect: CGRect?, action: AfterCaptureAction?) {
         if let rect {
             coordinator.capture(kind, rect: rect, action: action, queueIfBusy: true)
@@ -28,8 +26,6 @@ final class AppAutomationHandler: AutomationHandling {
         coordinator.captureText(rect: rect, lineBreaks: lineBreaks, queueIfBusy: true)
     }
 
-    /// The scrolling feature starts its own capture from `.scrollingCaptureRequested`, so the
-    /// request itself waits for the queue (#102). Observers on the main queue run synchronously.
     func scrollingCapture(rect: CGRect, start: Bool, autoscroll: Bool) {
         let info: [String: Any] = [
             AutomationKey.rect: NSValue(rect: rect), AutomationKey.start: start, AutomationKey.autoscroll: autoscroll
@@ -44,7 +40,6 @@ final class AppAutomationHandler: AutomationHandling {
         NotificationCenter.default.post(name: name, object: self, userInfo: userInfo.isEmpty ? nil : userInfo)
     }
 
-    /// Writes the clipboard image to a temp PNG and opens it in the editor.
     func openFromClipboard() {
         guard let url = ClipboardImage.writeTemporaryPNG(from: .general) else {
             showError("There's no image on the clipboard.")
@@ -67,7 +62,6 @@ final class AppAutomationHandler: AutomationHandling {
     }
 }
 
-/// Reads an image from a pasteboard into a temporary PNG file.
 @MainActor
 enum ClipboardImage {
     static func writeTemporaryPNG(from pasteboard: NSPasteboard) -> URL? {
@@ -76,7 +70,6 @@ enum ClipboardImage {
               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
         else { return nil }
         do {
-            // Removed at quit (#114); the editor may still be reading it until then.
             let folder = try TempFiles.shared.makeFolder()
             TempFiles.shared.track(folder, owner: .token(UUID()))
             let url = folder.appendingPathComponent("Clipboard \(UUID().uuidString.prefix(8)).png")

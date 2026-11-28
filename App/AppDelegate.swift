@@ -4,7 +4,6 @@ import ScreenCapKit
 
 let appLog = Logger(subsystem: "com.contractorkeith.screencap", category: "app")
 
-/// Owns the long-lived pieces: settings, history, the capture coordinator, shortcuts and the menu.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let launch: LaunchArguments
@@ -17,7 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let desktopIcons = DesktopIconsController()
     private lazy var coordinator = CaptureCoordinator(
         settings: settings,
-        // Desktop-icon covers are ours but must stay in captures.
         service: CaptureService(includedOwnWindows: { @MainActor [desktopIcons] in desktopIcons.coverWindowIDs }),
         history: history,
         showOnboarding: { [weak self] in self?.onboarding.show() }
@@ -28,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                       desktopIcons: desktopIcons),
         displayFrames: { NSScreen.screens.map(\.frame) }
     )
-    /// URLs that arrive before launch finishes are run once it has.
     private var pendingURLs: [URL]? = []
     private lazy var sinkRouter = CaptureSinkRouter(fallback: SavingCaptureSink(output: coordinator.output))
     private var shortcuts: ShortcutController?
@@ -41,11 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // No Dock icon. LSUIElement does this for the bundle; this covers `swift run`.
         NSApp.setActivationPolicy(.accessory)
-        TempFiles.shared.purgeStale() // temp files from earlier runs (#114)
+        TempFiles.shared.purgeStale()
         coordinator.sink = sinkRouter
-        if case let .failure(error) = historyOpening { coordinator.historyOpenError = error } // #113
+        if case let .failure(error) = historyOpening { coordinator.historyOpenError = error }
         onboarding.firstCapture = { [weak self] in _ = self?.coordinator.capture(.area) }
         installFeatures()
         menuBar = MenuBarController(entries: AppMenu.entries(menuActions))
@@ -55,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pendingURLs.map { $0.forEach(urlRouter.open) }
         pendingURLs = nil
         appLog.notice("ScreenCap launched, status item visible: \(self.menuBar?.isVisible ?? false)")
-        PermissionRegrant.record(granted: ScreenRecordingPermission.isGranted) // spots the next update (#141)
+        PermissionRegrant.record(granted: ScreenRecordingPermission.isGranted)
 
         if launch.requestsCapture {
             coordinator.runLaunchCapture(launch)
@@ -64,7 +60,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// `screencap://` commands and files opened from Finder / `open -a` (the router sends files to the editor).
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
             appLog.notice("Received URL: \(url.absoluteString, privacy: .public)")
@@ -76,8 +71,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Unsaved editor windows ask Save / Don't Save / Cancel first (#73).
-    /// Quick Access captures History couldn't store ask to be saved first (#113).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let quickAccess = sinkRouter.overlay as? QuickAccessController, !quickAccess.onlyCopies.isEmpty else {
             return reviewEditorsBeforeQuit(sender)
@@ -96,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 switch reviewEditorsBeforeQuit(sender) {
                 case .terminateNow: sender.reply(toApplicationShouldTerminate: true)
                 case .terminateCancel: sender.reply(toApplicationShouldTerminate: false)
-                default: break // the editor replies itself
+                default: break
                 }
             }
             return .terminateLater
@@ -110,11 +103,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         desktopIcons.show()
-        // Open Quick Access panels count as closed so Restore Recently Closed finds them (#103).
         if let quickAccess = sinkRouter.overlay as? QuickAccessController, let history {
             QuickAccessQuit.recordClosedBeforeExit(quickAccess.openRecordIDs, in: history)
         }
-        TempFiles.shared.removeAll() // #114
+        TempFiles.shared.removeAll()
     }
 
     private var menuActions: AppMenu.Actions {
@@ -149,17 +141,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: - Feature hooks
-
-    /// Each UI feature creates its controller here and assigns itself on `sinkRouter`
-    /// (overlay, annotate, pin). Keep one line per feature so parallel PRs merge cleanly.
     private func installFeatures() {
         sinkRouter.annotate = EditorCoordinator.install(settings: settings)
-        settingsWindow.history = history // Screenshots, Wallpaper, Advanced, About panes (#28)
-        _ = historyWindow // History window, opens on .openHistoryRequested (#28)
-        historyRetention = history.map { HistoryRetention(store: $0, settings: settings) } // Live purge (#86)
+        settingsWindow.history = history
+        _ = historyWindow
+        historyRetention = history.map { HistoryRetention(store: $0, settings: settings) }
         historyRetention?.start()
-        coordinator.desktopIcons = desktopIcons // Hide desktop icons while capturing (#28)
+        coordinator.desktopIcons = desktopIcons
         ScrollingCaptureController.install(on: coordinator)
         sinkRouter.pin = pins
         textCapture.install()
@@ -179,7 +167,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings: settings, service: coordinator.service, history: coordinator.history
     )
 
-    /// The failure is kept so the first capture says why History is off (#113).
     private static func openHistory(retentionDays: Int) -> Result<HistoryStore, Error> {
         do {
             return .success(try HistoryStore(retentionDays: retentionDays, onRemovalFailure: { error in

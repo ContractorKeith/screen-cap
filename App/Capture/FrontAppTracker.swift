@@ -1,13 +1,10 @@
 import AppKit
 
-/// The app a capture is "of", for History and `{app}` / `{window}` (#79).
 struct FrontApp: Equatable, Sendable {
     var name: String?
     var processID: pid_t
 }
 
-/// Remembers the last app other than ScreenCap that was frontmost. A `screencap://` URL activates
-/// ScreenCap before the router runs, so reading the frontmost app then would name ScreenCap itself.
 @MainActor
 final class FrontAppTracker {
     private let ownPID: pid_t
@@ -29,7 +26,6 @@ final class FrontAppTracker {
         }
     }
 
-    /// The frontmost app, or the last other one if ScreenCap is frontmost.
     var app: FrontApp? { Self.resolve(frontmost: Self.current, previous: lastOther, ownPID: ownPID) }
 
     private static var current: FrontApp? {
