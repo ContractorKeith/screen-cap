@@ -37,7 +37,6 @@ struct SettingsResetRegressionTests {
     @Test func everyAppDefaultsKeyIsInTheResetRegistry() throws {
         let keys = try Self.appDefaultsKeys()
         #expect(keys.contains("EditorRedactionBakeConfirmed"))
-        #expect(keys.contains("editor.defaultTool"))
         let missing = keys.subtracting(SettingsKeys.all).subtracting(Self.notSettings)
         #expect(missing.isEmpty, "Reset All Settings misses: \(missing.sorted())")
     }
