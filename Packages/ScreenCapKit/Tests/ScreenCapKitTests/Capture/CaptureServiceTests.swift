@@ -188,7 +188,7 @@ struct CaptureServiceTests {
 
         #expect(backend.windowShots.map(\.pixelWidth) == [140, 200])
         #expect(backend.windowShots.map(\.pixelHeight) == [120, 160])
-        #expect(backend.windowShots.allSatisfy(\.includeShadow))
+        #expect(backend.windowShots.allSatisfy { $0.includeShadow })
         #expect(captured.pixelSize == CGSize(width: 140, height: 136))
     }
 
