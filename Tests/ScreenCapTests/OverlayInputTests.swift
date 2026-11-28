@@ -86,6 +86,13 @@ struct OverlayInputTests {
         #expect(first && !whileInFlight && afterEnd && !tooSoon && spaced)
     }
 
+    @Test func liveSampleSideCoversTheLoupeAndFollowsItsRadius() {
+        #expect(LiveSample.side >= CGFloat(2 * Magnifier.radius + 1))
+        #expect(LiveSample.side == LiveSample.sideCovering(radius: Magnifier.radius))
+        #expect(LiveSample.sideCovering(radius: Magnifier.radius + 1) == LiveSample.side + 2)
+        #expect(LiveSample.sideCovering(radius: 3) == 7 + LiveSample.movementSlack)
+    }
+
     @Test func liveSampleRectIsSmallAndOnTheDisplay() {
         let display = CGRect(x: 0, y: 0, width: 1440, height: 900)
         #expect(LiveSample.rect(around: CGPoint(x: 500.7, y: 300.2), in: display)

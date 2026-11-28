@@ -5,7 +5,7 @@ import Testing
 import UniformTypeIdentifiers
 
 enum RouterCall: Equatable {
-    case capture(ScreenCap.CaptureKind, CGRect?, AfterCaptureAction?)
+    case capture(ScreenCap.CaptureMode, CGRect?, AfterCaptureAction?)
     case captureText(CGRect, lineBreaks: Bool)
     case scrolling(CGRect, start: Bool, autoscroll: Bool)
     case post(Notification.Name, [String])
@@ -23,7 +23,7 @@ struct URLSchemeRouterTests {
         var infos: [[String: Any]] = []
         var errors: [String] = []
 
-        func capture(_ kind: ScreenCap.CaptureKind, rect: CGRect?, action: AfterCaptureAction?) {
+        func capture(_ kind: ScreenCap.CaptureMode, rect: CGRect?, action: AfterCaptureAction?) {
             calls.append(.capture(kind, rect, action))
         }
 

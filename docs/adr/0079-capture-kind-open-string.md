@@ -1,14 +1,14 @@
-# 0079. CaptureKind is an open string and the app spells it HistoryKind
+# 0079. CaptureKind is an open string and the app's own kind is CaptureMode
 
 - Status: Accepted
 - Date: 2026-11-28
-- Code: `Packages/ScreenCapKit/Sources/ScreenCapKit/History/CaptureRecord.swift` (`CaptureKind`), `Packages/ScreenCapKit/Sources/ScreenCapKit/History/HistoryKind.swift` (`HistoryKind`)
+- Code: `Packages/ScreenCapKit/Sources/ScreenCapKit/History/CaptureRecord.swift` (`CaptureKind`), `Packages/ScreenCapKit/Sources/ScreenCapKit/History/HistoryKind.swift` (`HistoryKind`), `App/Capture/CaptureMode.swift` (`CaptureMode`)
 
 ## Context
-Phase 2 adds screen recordings (PLAN §10). An older build reading a newer history index must not fail on a kind it has never seen. The app target has its own `CaptureKind` (what to capture), and inside `ScreenCapKit`, `CaptureKind` resolves to the constants enum of history kinds.
+Phase 2 adds screen recordings (PLAN §10). An older build reading a newer history index must not fail on a kind it has never seen. The app used to declare its own `CaptureKind` (what to capture), which shadowed the history kind inside the app target (#169).
 
 ## Decision
-`CaptureKind` is a string-backed struct, not an enum, so new kinds decode in older builds. The app refers to the history kind through the `HistoryKind` typealias to avoid the name clash.
+`CaptureKind` is a string-backed struct, not an enum, so new kinds decode in older builds. The app's "what to capture" enum is `CaptureMode`, so both names resolve in app code. App code may spell the history kind `CaptureKind` or `HistoryKind`; the alias is kept for readability at history call sites.
 
 ## Consequences
-Turning it into an enum makes older builds fail to decode the index. Renaming the alias reintroduces the ambiguity in the app target.
+Turning `CaptureKind` into an enum makes older builds fail to decode the index. Naming an app type `CaptureKind` again reintroduces the shadowing.

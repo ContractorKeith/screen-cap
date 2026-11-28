@@ -2,7 +2,7 @@ import AppKit
 import ScreenCapKit
 
 extension CaptureCoordinator {
-    func run(_ kind: CaptureKind, action: AfterCaptureAction?, app: FrontApp?) async throws {
+    func run(_ kind: CaptureMode, action: AfterCaptureAction?, app: FrontApp?) async throws {
         let geometry = DisplayGeometry.fromCurrentScreens()
         let windows = (try? await source.shareableWindows()) ?? []
         let context = frontContext(windows: windows, app: app)
@@ -28,7 +28,7 @@ extension CaptureCoordinator {
         }
     }
 
-    func run(_ kind: CaptureKind, rect: CGRect, action: AfterCaptureAction?, app: FrontApp?) async throws {
+    func run(_ kind: CaptureMode, rect: CGRect, action: AfterCaptureAction?, app: FrontApp?) async throws {
         let geometry = DisplayGeometry.fromCurrentScreens()
         let windows = (try? await source.shareableWindows()) ?? []
         let flow = Flow(kind: kind, geometry: geometry, context: frontContext(windows: windows, app: app),
@@ -75,13 +75,13 @@ extension CaptureCoordinator {
     }
 
     struct Flow {
-        let kind: CaptureKind
+        let kind: CaptureMode
         let geometry: DisplayGeometry
         let context: FilenameTemplate.Context
         let action: AfterCaptureAction?
     }
 
-    private func deliver(_ image: CapturedImage, _ flow: Flow, as kind: CaptureKind? = nil,
+    private func deliver(_ image: CapturedImage, _ flow: Flow, as kind: CaptureMode? = nil,
                          context: FilenameTemplate.Context? = nil) async {
         await deliver(image, kind: kind ?? flow.kind, context: context ?? flow.context, action: flow.action)
     }
@@ -152,7 +152,6 @@ extension CaptureCoordinator {
             if settings.freezeScreen, let still = stills.first(where: { $0.displayID == display.id }) {
                 await deliver(still, flow, as: .fullscreen)
             } else {
-                try await Task.sleep(for: Self.overlayHideDelay)
                 await deliver(try await source.captureDisplay(display.id), flow, as: .fullscreen)
             }
         case .scrolling:
@@ -169,7 +168,6 @@ extension CaptureCoordinator {
         if !stills.isEmpty, let image = AreaCompositor.image(of: rect, geometry: geometry, stills: stills) {
             return image
         }
-        try await Task.sleep(for: Self.overlayHideDelay)
         return try await source.captureArea(pointRect: rect)
     }
 
@@ -190,7 +188,6 @@ extension CaptureCoordinator {
             appLog.info("Self-timer cancelled")
             return
         }
-        try await Task.sleep(for: Self.overlayHideDelay)
         await deliver(try await source.captureArea(pointRect: rect), flow, as: .selfTimer)
     }
 
@@ -210,7 +207,6 @@ extension CaptureCoordinator {
 
     private func scroll(_ rect: CGRect, _ flow: Flow) async {
         guard let scrollingHandler else { return post(.scrollingCaptureRequested, rect: rect) }
-        try? await Task.sleep(for: Self.overlayHideDelay)
         await scrollingHandler(rect, flow.context, flow.action)
     }
 

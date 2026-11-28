@@ -10,6 +10,7 @@ Overlays, Quick Access and pins are the app's own windows and must never appear 
 ## Decision
 - `CaptureService` uses `SCScreenshotManager` one-shot captures and never keeps a stream open.
 - Capture filters always exclude our own windows, except the IDs that `includedOwnWindows` returns; `AppDelegate` passes `desktopIcons.coverWindowIDs` so the covers stay in.
+- Live captures never wait for an overlay to disappear: an overlay, badge or selection window is excluded from the capture whether or not the window server has redrawn (#167). The one wait is for the desktop-icon covers to report themselves visible (ADR 0013).
 - The countdown badge relies on the exclusion and has no other protection. `ScreenPixelSampler` excludes this app's windows (the overlay itself) and fetches shareable content once per session.
 
 ## Consequences

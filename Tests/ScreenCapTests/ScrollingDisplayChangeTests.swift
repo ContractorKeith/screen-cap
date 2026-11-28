@@ -45,18 +45,17 @@ struct ScrollingDisplayChangeTests {
         let page: NoisePage
     }
 
-    private func setup(changeAt: Int?, defaults: TemporaryDefaults) -> Setup {
+    private func setup(changeAt: Int?) -> Setup {
         let settings = AppSettings(store: InMemorySettingsStore())
+        settings.scrollingFrameRate = 30
         let coordinator = CaptureCoordinator(settings: settings, source: CaptureCoordinatorTests.FakeSource(),
                                              history: nil, hasPermission: { true }, showOnboarding: {})
         let sink = CaptureCoordinatorTests.RecordingSink()
         coordinator.sink = sink
-        let scrolling = ScrollingSettings(defaults: defaults.store)
-        scrolling.frameRate = 30
         let center = NotificationCenter()
         let page = NoisePage(center: center, changeAt: changeAt)
         let controller = ScrollingCaptureController(
-            coordinator: coordinator, settings: scrolling, poster: TrustedPoster(),
+            coordinator: coordinator, poster: TrustedPoster(),
             launch: ScrollingLaunchOptions(region: nil, autoScroll: true), frameSource: page,
             notificationCenter: center
         )
@@ -67,9 +66,7 @@ struct ScrollingDisplayChangeTests {
     }
 
     @Test func displayChangeStopsTheCaptureAndDeliversWhatWasStitched() async throws {
-        let defaults = try TemporaryDefaults()
-        defer { defaults.remove() }
-        let setup = setup(changeAt: 6, defaults: defaults)
+        let setup = setup(changeAt: 6)
         setup.coordinator.scrollingRegion = CGRect(x: 100, y: 100, width: 60, height: 120)
         setup.controller.startsImmediately = true
         let task = try #require(setup.coordinator.capture(.scrolling, action: .pin))
@@ -80,14 +77,12 @@ struct ScrollingDisplayChangeTests {
         #expect(await setup.page.captures <= 7, "the frame loop stopped right after the change")
         #expect(setup.sink.delivered.map(\.action) == [.pin])
         let outcome = try #require(setup.coordinator.lastOutcome)
-        #expect(outcome == .failed(ScrollingCaptureController.displayChangedProblem))
+        #expect(outcome == .failed(ScrollingPrompts.displayChangedProblem))
         #expect(outcome.exitStatus == 1)
     }
 
     @Test func displayChangeWhileSelectingCancels() async throws {
-        let defaults = try TemporaryDefaults()
-        defer { defaults.remove() }
-        let setup = setup(changeAt: nil, defaults: defaults)
+        let setup = setup(changeAt: nil)
         setup.coordinator.scrollingRegion = CGRect(x: 100, y: 100, width: 60, height: 120)
         let task = try #require(setup.coordinator.capture(.scrolling, action: .pin))
         while setup.controller.session.phase != .selecting { await Task.yield() }

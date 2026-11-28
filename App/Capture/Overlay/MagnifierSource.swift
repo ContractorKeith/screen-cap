@@ -12,7 +12,7 @@ struct OverlaySources: Equatable {
     let freezes: Bool
     let magnifier: MagnifierSource
 
-    init(kind: CaptureKind, freezeScreen: Bool, showMagnifier: Bool) {
+    init(kind: CaptureMode, freezeScreen: Bool, showMagnifier: Bool) {
         freezes = freezeScreen && kind != .selfTimer
         magnifier = showMagnifier ? (freezes ? .frozenStill : .live) : .off
     }
@@ -34,7 +34,12 @@ struct LiveSampleThrottle {
 }
 
 enum LiveSample {
-    static let side: CGFloat = 24
+    static let movementSlack: CGFloat = 9
+    static let side = sideCovering(radius: Magnifier.radius)
+
+    static func sideCovering(radius: Int) -> CGFloat {
+        CGFloat(radius * 2 + 1) + movementSlack
+    }
 
     static func rect(around point: CGPoint, in display: CGRect, side: CGFloat = side) -> CGRect? {
         guard point.x.isFinite, point.y.isFinite else { return nil }

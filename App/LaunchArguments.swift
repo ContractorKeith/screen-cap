@@ -1,7 +1,7 @@
 import ScreenCapKit
 
 struct LaunchArguments: Equatable {
-    var capture: CaptureKind?
+    var capture: CaptureMode?
     var action: AfterCaptureAction?
     var windowApp: String?
     var quitAfterCapture = false
@@ -29,7 +29,7 @@ struct LaunchArguments: Equatable {
     private mutating func apply(_ option: String, value: String?, badRegion: inout String?) {
         switch option {
         case "--capture":
-            capture = value.flatMap(CaptureKind.init(rawValue:))
+            capture = value.flatMap(CaptureMode.init(rawValue:))
             if capture == nil { problems.append("--capture needs a kind, got \(value ?? "nothing")") }
         case "--action":
             action = value.flatMap(AfterCaptureAction.init(rawValue:))

@@ -54,7 +54,7 @@ struct SettingsView: View {
         case .shortcuts: ShortcutsSettingsPane()
         case .quickAccess: QuickAccessSettingsPane(settings: settings)
         case .screenshots: ScreenshotsSettingsPane(settings: settings)
-        case .scrolling: ScrollingSettingsPane(settings: .shared)
+        case .scrolling: ScrollingSettingsPane(settings: settings)
         case .text: TextRecognitionSettingsPane(settings: settings)
         case .annotate: AnnotateSettingsPane(settings: settings)
         case .wallpaper: WallpaperSettingsPane(settings: settings)

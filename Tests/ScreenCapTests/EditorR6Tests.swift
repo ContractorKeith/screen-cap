@@ -95,11 +95,7 @@ struct EditorR6Tests {
         defer { controller.forceClose() }
         #expect(controller.scrollView.magnification == 1)
         controller.window?.orderFront(nil)
-        let deadline = Date().addingTimeInterval(3)
-        while controller.scrollView.magnification == 1, Date() < deadline {
-            controller.window?.contentView?.layoutSubtreeIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
-        }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
         let fit = ZoomMath.fit(content: model.document.canvasSize, in: controller.scrollView.contentSize)
         #expect(fit < 1)
         #expect(abs(controller.scrollView.magnification - fit) < 0.01)

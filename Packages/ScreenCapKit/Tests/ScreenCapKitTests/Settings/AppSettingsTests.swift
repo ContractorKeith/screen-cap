@@ -108,6 +108,65 @@ struct AppSettingsTests {
         #expect(read.selfTimerSeconds == 10)
     }
 
+    @Test func roundTripsScrollingOptionsAndResetsThem() {
+        let store = InMemorySettingsStore()
+        let written = AppSettings(store: store)
+        written.scrollingAutoScroll = true
+        written.scrollingStep = 300
+        written.scrollingFrameRate = 30
+        written.scrollingMaxLength = 5_000
+        written.scrollingHorizontal = true
+
+        let read = AppSettings(store: store)
+        #expect(read.scrollingAutoScroll)
+        #expect(read.scrollingStep == 300)
+        #expect(read.scrollingFrameRate == 30)
+        #expect(read.scrollingMaxLength == 5_000)
+        #expect(read.scrollingHorizontal)
+
+        read.resetToDefaults()
+        let reset = AppSettings(store: store)
+        #expect(reset.scrollingAutoScroll == AppSettings.Defaults.scrollingAutoScroll)
+        #expect(reset.scrollingStep == AppSettings.Defaults.scrollingStep)
+        #expect(reset.scrollingFrameRate == AppSettings.Defaults.scrollingFrameRate)
+        #expect(reset.scrollingMaxLength == AppSettings.Defaults.scrollingMaxLength)
+        #expect(reset.scrollingHorizontal == AppSettings.Defaults.scrollingHorizontal)
+    }
+
+    @Test func readsScrollingOptionsStoredAsPlainDefaultsByEarlierBuilds() throws {
+        let suite = try TemporaryDefaults()
+        defer { suite.remove() }
+        suite.store.set(true, forKey: "scrolling.autoScroll")
+        suite.store.set(300, forKey: "scrolling.scrollStep")
+        suite.store.set(30, forKey: "scrolling.frameRate")
+        suite.store.set(5_000, forKey: "scrolling.maxLength")
+        suite.store.set(true, forKey: "scrolling.horizontal")
+
+        let settings = AppSettings(store: UserDefaultsSettingsStore(suiteName: suite.name))
+        #expect(settings.scrollingAutoScroll)
+        #expect(settings.scrollingStep == 300)
+        #expect(settings.scrollingFrameRate == 30)
+        #expect(settings.scrollingMaxLength == 5_000)
+        #expect(settings.scrollingHorizontal)
+
+        settings.scrollingStep = 60
+        settings.scrollingAutoScroll = false
+        let reread = AppSettings(store: UserDefaultsSettingsStore(suiteName: suite.name))
+        #expect(reread.scrollingStep == 60)
+        #expect(!reread.scrollingAutoScroll)
+        #expect(reread.scrollingMaxLength == 5_000)
+    }
+
+    @Test func nonPositiveScrollingNumbersFallBackToDefaults() throws {
+        let suite = try TemporaryDefaults()
+        defer { suite.remove() }
+        suite.store.set(0, forKey: "scrolling.frameRate")
+        suite.store.set(-5, forKey: "scrolling.scrollStep")
+        let settings = AppSettings(store: UserDefaultsSettingsStore(suiteName: suite.name))
+        #expect(settings.scrollingFrameRate == AppSettings.Defaults.scrollingFrameRate)
+        #expect(settings.scrollingStep == AppSettings.Defaults.scrollingStep)
+    }
+
     @Test func clearingLastCaptureRectPersists() {
         let store = InMemorySettingsStore()
         let written = AppSettings(store: store)

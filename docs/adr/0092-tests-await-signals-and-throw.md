@@ -13,4 +13,4 @@ Fixtures force-unwrapped CGImage and CGContext construction behind lint disables
 - The one exception is the cfprefsd check in `TemporaryDefaultsTests`: the daemon offers no completion signal, so it makes a synchronous round trip (see 0088).
 
 ## Consequences
-A new `Task.sleep`, `Thread.sleep` or `RunLoop.main.run` in a test, or a `!` in a fixture, is a regression of this decision. A test that waits on a signal nothing sends hangs until its time limit instead of passing by luck.
+A new `Task.sleep`, `Thread.sleep` or `RunLoop.main.run` in a test, or a `!` in a fixture, is a regression of this decision. Older polling in `CaptureCoordinatorTests` and `RegressionTests` predates it and is tracked in #195; a stub that sleeps to simulate slow work is not a wait and is fine. A test that waits on a signal nothing sends hangs until its time limit instead of passing by luck.

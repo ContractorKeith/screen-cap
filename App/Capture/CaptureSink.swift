@@ -3,7 +3,7 @@ import ScreenCapKit
 
 struct CaptureResult: Sendable {
     let image: CapturedImage
-    let kind: CaptureKind
+    let kind: CaptureMode
     let context: FilenameTemplate.Context
     var historyRecordID: UUID?
     var historyFileURL: URL?

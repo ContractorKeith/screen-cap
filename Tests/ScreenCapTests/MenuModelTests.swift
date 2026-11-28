@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct MenuModelTests {
     final class Recorder {
-        var captures: [CaptureKind] = []
+        var captures: [CaptureMode] = []
         var timers: [Int] = []
         var calls: [String] = []
         var timerSeconds = 5

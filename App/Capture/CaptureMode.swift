@@ -1,7 +1,7 @@
 import Foundation
 import ScreenCapKit
 
-enum CaptureKind: String, CaseIterable, Sendable {
+enum CaptureMode: String, CaseIterable, Sendable {
     case area, window, fullscreen, previousArea, selfTimer, allInOne, scrolling, text
 
     var shortcut: CaptureShortcut {
@@ -28,6 +28,18 @@ enum CaptureKind: String, CaseIterable, Sendable {
         case .fullscreen: .fullscreen
         case .scrolling: .scrolling
         case .area, .previousArea, .selfTimer, .allInOne, .text: .area
+        }
+    }
+
+    var historyKind: HistoryKind { HistoryKind(filenameKind) }
+
+    init(historyKind: HistoryKind) {
+        self = switch historyKind {
+        case .window: .window
+        case .fullscreen: .fullscreen
+        case .scrolling: .scrolling
+        case .text: .text
+        default: .area
         }
     }
 }
