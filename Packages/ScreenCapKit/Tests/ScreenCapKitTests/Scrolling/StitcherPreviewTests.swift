@@ -54,7 +54,8 @@ struct StitcherPreviewTests {
     @Test func singleFramePreviewIsTheFrame() async throws {
         let stitcher = Stitcher()
         #expect(await stitcher.preview(fitting: CGSize(width: 50, height: 50)) == nil)
-        let frame = try ScrollFixtures.image(lines: ScrollFixtures.page(length: 100, breadth: 40, seed: 2), axis: .vertical)
+        let lines = ScrollFixtures.page(length: 100, breadth: 40, seed: 2)
+        let frame = try ScrollFixtures.image(lines: lines, axis: .vertical)
         await stitcher.append(frame: frame)
         let preview = try #require(await stitcher.preview(fitting: CGSize(width: 50, height: 50)))
         #expect(preview.pixelSize == CGSize(width: 40, height: 100))
