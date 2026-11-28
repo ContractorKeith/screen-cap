@@ -13,16 +13,16 @@ if hits=$(grep -nE '(^|[[:space:]])#([[:space:]]|$)' $files | grep -vE '^[^:]+:1
   status=1
 fi
 
-count() { grep -o '"ruleIdentifier":"[a-z_]*"' | sort | uniq -c; }
+rules() { grep -o '"ruleIdentifier":"[a-z_]*"' || true; }
 
 if [ -f "$BASELINE" ]; then
-  if count < "$BASELINE" | grep -v '"no_comments"'; then
+  if rules < "$BASELINE" | sort | uniq -c | grep -v '"no_comments"'; then
     echo "$BASELINE may only hold no_comments; fix the other violations, then make lint-baseline."
     status=1
   fi
-  now=$(grep -o '"ruleIdentifier":"no_comments"' "$BASELINE" | wc -l | tr -d ' ')
+  now=$(rules < "$BASELINE" | grep -c '"no_comments"' || true)
   if base=$(git show "$BASE_REF:$BASELINE" 2>/dev/null); then
-    was=$(printf '%s' "$base" | grep -o '"ruleIdentifier":"no_comments"' | wc -l | tr -d ' ')
+    was=$(printf '%s' "$base" | rules | grep -c '"no_comments"' || true)
     if [ "$now" -gt "$was" ]; then
       echo "Comment ratchet: $BASELINE grew from $was to $now entries against $BASE_REF. Delete the new comments."
       status=1

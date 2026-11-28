@@ -12,3 +12,5 @@ Swift 6 strict concurrency is on. `CGImage` is immutable and thread-safe but not
 
 ## Consequences
 Mutating either after capture, or storing a mutable type in them, is a data race the compiler will not catch. Revisit when the SDKs annotate these types `Sendable`.
+
+Removing these wrappers is tracked in #171.
