@@ -14,6 +14,8 @@ public enum TextPreset: Int, Sendable, CaseIterable {
 }
 
 enum TextPainter {
+    static let outlineStrokePercent = 24
+
     struct Box {
         var string: String
         var preset: TextPreset
@@ -43,7 +45,7 @@ enum TextPainter {
             let attributes: [NSAttributedString.Key: Any] = [
                 .init(kCTFontAttributeName as String): font,
                 .init(kCTStrokeColorAttributeName as String): outline.cgColor,
-                .init(kCTStrokeWidthAttributeName as String): 24
+                .init(kCTStrokeWidthAttributeName as String): outlineStrokePercent
             ]
             context.setLineJoin(.round)
             drawFrame(NSAttributedString(string: text, attributes: attributes), in: textRect, context: context)

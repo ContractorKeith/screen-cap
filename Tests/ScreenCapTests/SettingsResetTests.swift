@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 @testable import ScreenCap
@@ -30,6 +31,38 @@ struct SettingsResetTests {
         SettingsNavigation(defaults: defaults.store).tab = .scrolling
         #expect(defaults.store.string(forKey: SettingsNavigation.defaultsKey) == "scrolling")
         #expect(SettingsNavigation(defaults: defaults.store).tab == .scrolling)
+    }
+
+    @Test func resetClearsTheRedactionBakeConfirmation() throws {
+        let defaults = try TemporaryDefaults()
+        defer { defaults.remove() }
+        defaults.store.set(true, forKey: EditorDocumentModel.redactionBakeConfirmedKey)
+        let settings = AppSettings(store: InMemorySettingsStore())
+        SettingsReset.resetAll(settings: settings, editor: EditorPreferences(store: InMemorySettingsStore()),
+                               defaults: defaults.store)
+        #expect(!defaults.store.bool(forKey: EditorDocumentModel.redactionBakeConfirmedKey))
+        #expect(SettingsKeys.plain.contains(EditorDocumentModel.redactionBakeConfirmedKey))
+    }
+
+    @Test func settingsWindowOpensTheAdvancedPaneWithItsHistoryStore() throws {
+        _ = NSApplication.shared
+        let defaults = try TemporaryDefaults()
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("screencap-tests-settings-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            defaults.remove()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let history = try HistoryStore(directory: folder, retentionDays: nil)
+        let controller = SettingsWindowController(
+            settings: AppSettings(store: InMemorySettingsStore()), history: history,
+            updater: UpdaterController(info: [:]), navigation: SettingsNavigation(defaults: defaults.store)
+        )
+        controller.show(tab: .advanced)
+        defer { controller.window?.close() }
+        #expect(controller.history?.directory == folder)
+        #expect(controller.navigation.tab == .advanced)
+        #expect(controller.window?.isVisible == true)
     }
 
     @Test func resetReturnsEveryPaneToDefaults() throws {

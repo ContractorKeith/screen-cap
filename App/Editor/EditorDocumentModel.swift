@@ -152,7 +152,7 @@ final class EditorDocumentModel {
                                   options: RenderOptions(scale: scale))
     }
 
-    static let redactionBakeConfirmedKey = "EditorRedactionBakeConfirmed"
+    nonisolated static let redactionBakeConfirmedKey = "EditorRedactionBakeConfirmed"
 
     func needsRedactionBakeConfirmation(defaults: UserDefaults = .standard) -> Bool {
         ProjectFile.containsRedactions(documentForSave) && !defaults.bool(forKey: Self.redactionBakeConfirmedKey)

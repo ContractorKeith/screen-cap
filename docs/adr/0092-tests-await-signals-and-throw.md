@@ -1,4 +1,4 @@
-# 0091. Tests wait on completion signals and build fixtures with throwing helpers
+# 0092. Tests wait on completion signals and build fixtures with throwing helpers
 
 - Status: Accepted
 - Date: 2026-11-28
