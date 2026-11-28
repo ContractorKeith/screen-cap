@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
+import ScreenCapTestSupport
 
 struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
@@ -49,7 +50,7 @@ enum ScrollFixtures {
         return starts.map { header + page[$0..<$0 + visible] + footer }
     }
 
-    static func image(lines: [Line], axis: ScrollAxis) -> CGImage {
+    static func image(lines: [Line], axis: ScrollAxis) throws -> CGImage {
         let length = lines.count
         let breadth = lines.first?.count ?? 0
         let width = axis == .vertical ? breadth : length
@@ -61,16 +62,7 @@ enum ScrollFixtures {
                 pixels[offset] = value
             }
         }
-        let data = pixels.withUnsafeBytes { Data($0) }
-        // swiftlint:disable force_unwrapping
-        return CGImage(
-            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-            provider: CGDataProvider(data: data as CFData)!, decode: nil, shouldInterpolate: false,
-            intent: .defaultIntent
-        )!
-        // swiftlint:enable force_unwrapping
+        return try FixtureImages.image(width: width, height: height, pixels: pixels)
     }
 
     static func lines(of image: CGImage, axis: ScrollAxis) -> [Line] {

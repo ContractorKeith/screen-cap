@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("Settings navigation and reset")
@@ -15,8 +16,8 @@ struct SettingsResetTests {
         ])
     }
 
-    @Test func invalidPersistedTabFallsBackToGeneral() {
-        let defaults = TemporaryDefaults()
+    @Test func invalidPersistedTabFallsBackToGeneral() throws {
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         defaults.store.set("history", forKey: SettingsNavigation.defaultsKey)
         #expect(SettingsNavigation(defaults: defaults.store).tab == .general)
@@ -24,16 +25,16 @@ struct SettingsResetTests {
         #expect(SettingsNavigation(defaults: defaults.store).tab == .general)
     }
 
-    @Test func selectedTabPersists() {
-        let defaults = TemporaryDefaults()
+    @Test func selectedTabPersists() throws {
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         SettingsNavigation(defaults: defaults.store).tab = .scrolling
         #expect(defaults.store.string(forKey: SettingsNavigation.defaultsKey) == "scrolling")
         #expect(SettingsNavigation(defaults: defaults.store).tab == .scrolling)
     }
 
-    @Test func resetClearsTheRedactionBakeConfirmation() {
-        let defaults = TemporaryDefaults()
+    @Test func resetClearsTheRedactionBakeConfirmation() throws {
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         defaults.store.set(true, forKey: EditorDocumentModel.redactionBakeConfirmedKey)
         let settings = AppSettings(store: InMemorySettingsStore())
@@ -45,7 +46,7 @@ struct SettingsResetTests {
 
     @Test func settingsWindowOpensTheAdvancedPaneWithItsHistoryStore() throws {
         _ = NSApplication.shared
-        let defaults = TemporaryDefaults()
+        let defaults = try TemporaryDefaults()
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("screencap-tests-settings-\(UUID().uuidString)", isDirectory: true)
         defer {
@@ -64,8 +65,8 @@ struct SettingsResetTests {
         #expect(controller.window?.isVisible == true)
     }
 
-    @Test func resetReturnsEveryPaneToDefaults() {
-        let defaults = TemporaryDefaults()
+    @Test func resetReturnsEveryPaneToDefaults() throws {
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         let settings = AppSettings(store: UserDefaultsSettingsStore(suiteName: defaults.name))
         let editor = EditorPreferences(store: UserDefaultsSettingsStore(suiteName: defaults.name))
@@ -123,11 +124,12 @@ struct SettingsResetTests {
         retention.start()
         defer { retention.stop() }
 
-        let defaults = TemporaryDefaults()
+        let defaults = try TemporaryDefaults()
         defer { defaults.remove() }
         SettingsReset.resetAll(settings: settings,
                                editor: EditorPreferences(store: InMemorySettingsStore()), defaults: defaults.store)
-        try await Task.sleep(for: .milliseconds(100))
+        await Task.yield()
+        await retention.settled()
         retention.purge()
         await retention.settled()
 

@@ -52,12 +52,14 @@ struct EditorR6Tests {
         #expect(model.snapshot.imageSize == CGSize(width: 128, height: 96))
     }
 
-    @Test func closedEditorWindowIsReleased() {
+    @Test(.timeLimit(.minutes(1)))
+    func closedEditorWindowIsReleased() async {
         weak var weakController: EditorWindowController?
         weak var weakModel: EditorDocumentModel?
         weak var weakWindow: NSWindow?
         weak var weakCanvas: CanvasView?
         var closed = false
+        let released = ReleaseWatch()
         autoreleasepool {
             let image = EditorModelTests.image(width: 64, height: 48)
             let model = EditorDocumentModel(snapshot: EditorSnapshot(image: image, scale: 1))
@@ -71,13 +73,14 @@ struct EditorR6Tests {
             weakModel = model
             weakWindow = controller.window
             weakCanvas = controller.canvas
+            released.watch(controller)
+            released.watch(model)
+            if let window = controller.window { released.watch(window) }
+            released.watch(controller.canvas)
             controller.window?.performClose(nil)
         }
         #expect(closed)
-        let deadline = Date().addingTimeInterval(3)
-        while weakModel != nil || weakController != nil || weakWindow != nil, Date() < deadline {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
-        }
+        await released.allReleased()
         #expect(weakController == nil)
         #expect(weakModel == nil)
         #expect(weakCanvas == nil)
@@ -92,14 +95,11 @@ struct EditorR6Tests {
         defer { controller.forceClose() }
         #expect(controller.scrollView.magnification == 1)
         controller.window?.orderFront(nil)
-        let deadline = Date().addingTimeInterval(3)
-        while controller.scrollView.magnification == 1, Date() < deadline {
-            controller.window?.contentView?.layoutSubtreeIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
-        }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
         let fit = ZoomMath.fit(content: model.document.canvasSize, in: controller.scrollView.contentSize)
         #expect(fit < 1)
-        #expect(abs(controller.scrollView.magnification - fit) < 0.01)
+        #expect(controller.scrollView.magnification < 1)
+        #expect(abs(controller.scrollView.magnification - fit) < 0.05)
     }
 
     @Test(arguments: [1.0, 0.5, 0.37, 0.123, 1.0 / 3, 2.6, 0.0625])

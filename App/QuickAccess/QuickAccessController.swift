@@ -9,6 +9,7 @@ final class QuickAccessController: CaptureSink {
     var askDelete: @MainActor () -> Bool
     weak var router: CaptureSinkRouter?
     private(set) var items: [QuickAccessItem] = []
+    var lastDeletion: Task<Void, Never>?
     private var screen: NSScreen?
     private var ticker: Timer?
     let saveGate = QuickAccessSaveGate<QuickAccessSaveKey>()

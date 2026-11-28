@@ -3,6 +3,7 @@ import CoreText
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @MainActor
@@ -35,10 +36,10 @@ private final class FakePage: ScrollEventPosting, ScrollingFrameSource {
     }
 
     nonisolated func captureArea(pointRect: CGRect) async throws -> CapturedImage {
-        await shoot(pointRect)
+        try await shoot(pointRect)
     }
 
-    private func shoot(_ rect: CGRect) -> CapturedImage {
+    private func shoot(_ rect: CGRect) throws -> CapturedImage {
         if staleCaptures > 0 {
             staleCaptures -= 1
         } else {
@@ -46,18 +47,14 @@ private final class FakePage: ScrollEventPosting, ScrollingFrameSource {
         }
         log.append(.frame(top: shown))
         captures += 1
-        // swiftlint:disable force_unwrapping
-        var crop = image.cropping(to: CGRect(x: 0, y: shown, width: image.width, height: viewport))!
+        var crop = try FixtureImages.cropped(image, to: CGRect(x: 0, y: shown, width: image.width, height: viewport))
         if blinks, shown == image.height - viewport, captures.isMultiple(of: 2) {
-            let context = CGContext(data: nil, width: crop.width, height: crop.height, bitsPerComponent: 8,
-                                    bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            let context = try FixtureImages.context(width: crop.width, height: crop.height)
             context.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
             context.setFillColor(CGColor(gray: 0, alpha: 1))
             context.fill(CGRect(x: 40, y: 4, width: 12, height: 22))
-            crop = context.makeImage()!
+            crop = try FixtureImages.image(from: context)
         }
-        // swiftlint:enable force_unwrapping
         return CapturedImage(cgImage: crop, scale: 1, pointRect: rect, displayID: nil)
     }
 
@@ -67,13 +64,16 @@ private final class FakePage: ScrollEventPosting, ScrollingFrameSource {
 }
 
 private enum TerminalFixture {
-    static let page: CGImage = page(rows: 100)
-    static let fullPage: CGImage = page(rows: 200)
+    private static let pageImage = Result { try page(rows: 100) }
+    private static let fullPageImage = Result { try page(rows: 200) }
 
-    static var end: Int { page.height - 600 }
+    static var page: CGImage { get throws { try pageImage.get() } }
+    static var fullPage: CGImage { get throws { try fullPageImage.get() } }
 
-    static func page(rows: Int) -> CGImage {
-        render(
+    static var end: Int { get throws { try page.height - 600 } }
+
+    static func page(rows: Int) throws -> CGImage {
+        try render(
             ["Last login: Sat Oct 31 14:58:02 on ttys004", "~ screen-cap  main", "> for i in $(seq 1 300); do",
              ">   if (( i % 25 == 0 )); then echo \"== build $i ==\"", ">   else echo \"$ make test\"; fi", "> done"]
                 + (6..<rows - 2).map { $0 % 25 == 0 ? "== build \($0) ==" : "$ make test" }
@@ -81,15 +81,11 @@ private enum TerminalFixture {
         )
     }
 
-    private static func render(_ lines: [String]) -> CGImage {
+    private static func render(_ lines: [String]) throws -> CGImage {
         let width = 600
         let rowHeight = 30
         let height = lines.count * rowHeight
-        // swiftlint:disable force_unwrapping
-        let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )!
+        let context = try FixtureImages.context(width: width, height: height)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let font = CTFontCreateWithName("Menlo" as CFString, 22, nil)
@@ -99,8 +95,7 @@ private enum TerminalFixture {
             context.textPosition = CGPoint(x: 10, y: CGFloat(height - (index + 1) * rowHeight) + 9)
             CTLineDraw(line, context)
         }
-        return context.makeImage()!
-        // swiftlint:enable force_unwrapping
+        return try FixtureImages.image(from: context)
     }
 }
 
@@ -144,83 +139,88 @@ struct ScrollingFrameLoopTests {
         return context.makeImage()?.dataProvider?.data as Data?
     }
 
-    @Test func firstFrameIsCapturedBeforeTheFirstScroll() async {
-        let page = FakePage(image: TerminalFixture.page, viewport: 600)
+    @Test func firstFrameIsCapturedBeforeTheFirstScroll() async throws {
+        let page = try FakePage(image: TerminalFixture.page, viewport: 600)
         _ = await Self.autoScroll(page, limit: 3)
         #expect(Array(page.log.prefix(3)) == [.frame(top: 0), .scroll(100), .frame(top: 100)])
         #expect(Array(page.scrolls.prefix(2)) == [100, 100])
     }
 
     private static var plainRun: (page: FakePage, run: Run)?
-    private static func sharedPlainRun() async -> (page: FakePage, run: Run) {
+    private static func sharedPlainRun() async throws -> (page: FakePage, run: Run) {
         if let plainRun { return plainRun }
-        let page = FakePage(image: TerminalFixture.page, viewport: 600)
+        let page = try FakePage(image: TerminalFixture.page, viewport: 600)
         let result = (page, await autoScroll(page))
         plainRun = result
         return result
     }
 
     @Test func repetitiveTerminalStitchesTheWholePage() async throws {
-        let (page, run) = await Self.sharedPlainRun()
+        let (page, run) = try await Self.sharedPlainRun()
+        let (terminal, end) = (try TerminalFixture.page, try TerminalFixture.end)
         #expect(run.session.stopReason == .endReached)
-        #expect(page.top == TerminalFixture.end)
+        #expect(page.top == end)
         guard case let .image(image, problem, gapMarked) = run.end else {
             Issue.record("expected an image")
             return
         }
         #expect(problem == nil)
         #expect(!gapMarked)
-        #expect(image.cgImage.height == TerminalFixture.page.height)
-        #expect(try #require(Self.pixels(image.cgImage)) == Self.pixels(TerminalFixture.page))
+        #expect(image.cgImage.height == terminal.height)
+        #expect(try #require(Self.pixels(image.cgImage)) == Self.pixels(terminal))
     }
 
     @Test func lateRedrawIsNotTheEnd() async throws {
-        let page = FakePage(image: TerminalFixture.page, viewport: 600)
+        let page = try FakePage(image: TerminalFixture.page, viewport: 600)
         let run = await Self.autoScroll(page) { index in
             if index == 4 { page.staleCaptures = ScrollingFrameLoop.settleTries + 2 }
         }
+        let (terminal, end) = (try TerminalFixture.page, try TerminalFixture.end)
         #expect(run.session.stopReason == .endReached)
-        #expect(page.top == TerminalFixture.end)
+        #expect(page.top == end)
         #expect(page.scrolls.prefix(7).contains(-100))
         guard case let .image(image, _, gapMarked) = run.end else {
             Issue.record("expected an image")
             return
         }
         #expect(!gapMarked)
-        #expect(try #require(Self.pixels(image.cgImage)) == Self.pixels(TerminalFixture.page))
+        #expect(try #require(Self.pixels(image.cgImage)) == Self.pixels(terminal))
     }
 
-    @Test func blinkingCursorStillEnds() async {
-        let page = FakePage(image: TerminalFixture.page, viewport: 600)
+    @Test func blinkingCursorStillEnds() async throws {
+        let page = try FakePage(image: TerminalFixture.page, viewport: 600)
         page.blinks = true
         let run = await Self.autoScroll(page)
+        let (terminal, end) = (try TerminalFixture.page, try TerminalFixture.end)
         #expect(run.session.stopReason == .endReached)
-        #expect(page.top == TerminalFixture.end)
+        #expect(page.top == end)
         #expect(run.frames.count < 35, "\(run.frames.prefix(80).map { "\($0.outcome) \($0.changed)" })")
         guard case let .image(image, _, _) = run.end else {
             Issue.record("expected an image")
             return
         }
-        #expect(image.cgImage.height == TerminalFixture.page.height)
+        #expect(image.cgImage.height == terminal.height)
     }
 
-    @Test func endIsConfirmedByAProbe() async {
-        let (page, run) = await Self.sharedPlainRun()
+    @Test func endIsConfirmedByAProbe() async throws {
+        let (page, run) = try await Self.sharedPlainRun()
+        let end = try TerminalFixture.end
         #expect(run.session.stopReason == .endReached)
         #expect(page.scrolls.suffix(2) == [-100, 100])
-        #expect(page.top == TerminalFixture.end)
+        #expect(page.top == end)
         #expect(run.frames.suffix(2).allSatisfy { !$0.changed })
     }
 
-    @Test func blankStartIsNotTheEnd() async {
-        let page = FakePage(image: TerminalFixture.blankTopPage, viewport: 600)
+    @Test func blankStartIsNotTheEnd() async throws {
+        let blankTop = try TerminalFixture.blankTopPage
+        let page = FakePage(image: blankTop, viewport: 600)
         let run = await Self.autoScroll(page)
         #expect(run.session.stopReason == .endReached)
-        #expect(page.top == TerminalFixture.blankTopPage.height - 600)
+        #expect(page.top == blankTop.height - 600)
     }
 
-    @Test func pageThatNeverMovesEnds() async {
-        let page = FakePage(image: TerminalFixture.prefixPage, viewport: 600)
+    @Test func pageThatNeverMovesEnds() async throws {
+        let page = try FakePage(image: TerminalFixture.prefixPage, viewport: 600)
         let run = await Self.autoScroll(page)
         #expect(run.session.stopReason == .endReached)
         #expect(run.frames.count == 3)
@@ -233,28 +233,31 @@ struct ScrollingFrameLoopTests {
 }
 
 extension TerminalFixture {
-    // swiftlint:disable:next force_unwrapping
-    fileprivate static let prefixPage = page.cropping(to: CGRect(x: 0, y: 0, width: 600, height: 600))!
+    private static let prefixImage = Result {
+        try FixtureImages.cropped(page, to: CGRect(x: 0, y: 0, width: 600, height: 600))
+    }
 
-    fileprivate static let blankTopPage: CGImage = {
+    private static let blankTopImage = Result {
         let blank = 900
-        // swiftlint:disable force_unwrapping
-        let context = CGContext(data: nil, width: page.width, height: page.height + blank, bitsPerComponent: 8,
-                                bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let source = try page
+        let context = try FixtureImages.context(width: source.width, height: source.height + blank)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: page.width, height: page.height + blank))
-        context.draw(page, in: CGRect(x: 0, y: 0, width: page.width, height: page.height))
-        return context.makeImage()!
-        // swiftlint:enable force_unwrapping
-    }()
+        context.fill(CGRect(x: 0, y: 0, width: source.width, height: source.height + blank))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        return try FixtureImages.image(from: context)
+    }
+
+    fileprivate static var prefixPage: CGImage { get throws { try prefixImage.get() } }
+
+    fileprivate static var blankTopPage: CGImage { get throws { try blankTopImage.get() } }
 }
 
 @MainActor
 @Suite("Scrolling frame loop, full page", .tags(.slow))
 struct ScrollingFrameLoopSlowTests {
     @Test func repetitiveTerminalStitchesTheWholePage() async throws {
-        let page = FakePage(image: TerminalFixture.fullPage, viewport: 600)
+        let fullPage = try TerminalFixture.fullPage
+        let page = FakePage(image: fullPage, viewport: 600)
         let run = await ScrollingFrameLoopTests.autoScroll(page)
         #expect(run.session.stopReason == .endReached)
         #expect(page.top == 5400)
@@ -267,11 +270,11 @@ struct ScrollingFrameLoopSlowTests {
         #expect(!gapMarked)
         #expect(image.cgImage.height == 6000)
         #expect(try #require(ScrollingFrameLoopTests.pixels(image.cgImage))
-            == ScrollingFrameLoopTests.pixels(TerminalFixture.fullPage))
+            == ScrollingFrameLoopTests.pixels(fullPage))
     }
 
-    @Test func blinkingCursorStillEnds() async {
-        let page = FakePage(image: TerminalFixture.fullPage, viewport: 600)
+    @Test func blinkingCursorStillEnds() async throws {
+        let page = try FakePage(image: TerminalFixture.fullPage, viewport: 600)
         page.blinks = true
         let run = await ScrollingFrameLoopTests.autoScroll(page)
         #expect(run.session.stopReason == .endReached)

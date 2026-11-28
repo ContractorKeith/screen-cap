@@ -12,7 +12,7 @@ struct PeriodTenStitchTests {
 
     @Test(arguments: [(240, 360), (200, 300), (330, 330)])
     func stitchesExactly(posted: Int, moved: Int) async throws {
-        let page = TerminalPage.periodTenShort
+        let page = try TerminalPage.periodTenShort
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: Self.viewport, posted: posted,
                                                              moved: moved, noise: Self.liveNoise)
         AutoScrollStitchTests.expectExact(run, page: page)
@@ -20,7 +20,7 @@ struct PeriodTenStitchTests {
     }
 
     @Test func scrollKnobAtTheEdgeIsIgnored() async throws {
-        let page = TerminalPage.periodTenShort
+        let page = try TerminalPage.periodTenShort
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: Self.viewport, posted: 240, moved: 360,
                                                              noise: Self.liveNoise, knob: true)
         #expect(run.seams == 0, "\(run.outcomes)")
@@ -33,7 +33,7 @@ struct PeriodTenStitchTests {
 
     @Test(arguments: [[300, 360, 420, 360]])
     func unevenMovesNeverDropOrRepeatSilently(pattern: [Int]) async throws {
-        let page = TerminalPage.periodTenShort
+        let page = try TerminalPage.periodTenShort
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: Self.viewport, posted: 240, moved: 360,
                                                              pattern: pattern, noise: Self.liveNoise)
         try Self.expectFaithful(run, page: page)
@@ -41,7 +41,7 @@ struct PeriodTenStitchTests {
 
     @Test(arguments: [9])
     func periodJumpIsSeamedNotDropped(frame: Int) async throws {
-        let page = TerminalPage.periodTenShort
+        let page = try TerminalPage.periodTenShort
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: Self.viewport, posted: 120, moved: 180,
                                                              jumps: [frame: 480], noise: Self.liveNoise)
         try Self.expectFaithful(run, page: page)
@@ -91,7 +91,7 @@ struct PeriodTenStitchSlowTests {
 
     @Test(arguments: [(240, 360), (120, 180), (200, 300), (240, 240), (330, 330), (160, 240), (100, 150)])
     func stitchesExactly(posted: Int, moved: Int) async throws {
-        let page = TerminalPage.periodTen
+        let page = try TerminalPage.periodTen
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: PeriodTenStitchTests.viewport,
                                                              posted: posted, moved: moved,
                                                              noise: PeriodTenStitchTests.liveNoise)
@@ -101,7 +101,7 @@ struct PeriodTenStitchSlowTests {
 
     @Test(arguments: [9, 14, 20])
     func periodJumpIsSeamedNotDropped(frame: Int) async throws {
-        let page = TerminalPage.periodTen
+        let page = try TerminalPage.periodTen
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: PeriodTenStitchTests.viewport,
                                                              posted: 120, moved: 180, jumps: [frame: 480],
                                                              noise: PeriodTenStitchTests.liveNoise)
@@ -110,7 +110,7 @@ struct PeriodTenStitchSlowTests {
 
     @Test(arguments: [[360, 480], [360, 330, 390], [300, 360, 420, 360]])
     func unevenMovesNeverDropOrRepeatSilently(pattern: [Int]) async throws {
-        let page = TerminalPage.periodTen
+        let page = try TerminalPage.periodTen
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: PeriodTenStitchTests.viewport,
                                                              posted: 240, moved: 360, pattern: pattern,
                                                              noise: PeriodTenStitchTests.liveNoise)
@@ -118,7 +118,7 @@ struct PeriodTenStitchSlowTests {
     }
 
     @Test func scrollKnobAtTheEdgeIsIgnored() async throws {
-        let page = TerminalPage.periodTen
+        let page = try TerminalPage.periodTen
         let run = try await AutoScrollStitchTests.autoScroll(page, viewport: PeriodTenStitchTests.viewport,
                                                              posted: 240, moved: 360,
                                                              noise: PeriodTenStitchTests.liveNoise, knob: true)
@@ -139,15 +139,19 @@ extension TerminalPage {
 
     static let periodTenFooter = 3
 
-    static func periodTen(lines: Int) -> [Line] {
-        render(periodTenHeader + (1...lines).map { $0 % 10 == 0 ? "-- step \($0) --" : "ok" }
+    static func periodTen(lines: Int) throws -> [Line] {
+        try render(periodTenHeader + (1...lines).map { $0 % 10 == 0 ? "-- step \($0) --" : "ok" }
                    + ["", "~  v3.11.8", "> "],
                width: 1000)
     }
 
-    static let periodTen: [Line] = periodTen(lines: 400)
+    private static let periodTenLines = Result { try periodTen(lines: 400) }
 
-    static let periodTenShort: [Line] = periodTen(lines: 100)
+    private static let periodTenShortLines = Result { try periodTen(lines: 100) }
+
+    static var periodTen: [Line] { get throws { try periodTenLines.get() } }
+
+    static var periodTenShort: [Line] { get throws { try periodTenShortLines.get() } }
 
     static func periodTenMarkerRows(count: Int) -> [Int] {
         (1...count).filter { $0 % 10 == 0 }.map { periodTenHeader.count + $0 - 1 }

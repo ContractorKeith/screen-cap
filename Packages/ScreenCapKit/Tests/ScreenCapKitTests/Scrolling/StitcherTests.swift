@@ -25,7 +25,7 @@ struct StitcherTests {
         let stitcher = Stitcher(axis: scenario.axis, scale: scenario.scale)
         var outcomes: [Stitcher.AppendOutcome] = []
         for frame in frames {
-            outcomes.append(await stitcher.append(frame: ScrollFixtures.image(lines: frame, axis: scenario.axis)))
+            outcomes.append(try await stitcher.append(frame: ScrollFixtures.image(lines: frame, axis: scenario.axis)))
         }
         #expect(outcomes.first == .started)
         #expect(outcomes.dropFirst().allSatisfy { if case .appended = $0 { true } else { false } })
@@ -63,9 +63,9 @@ struct StitcherTests {
 
     @Test func dropsStillFramesAndUnrelatedFrames() async throws {
         let page = ScrollFixtures.page(length: 1500, breadth: 300, seed: 3)
-        let frames = ScrollFixtures.frames(page: page, viewport: 500, header: [], footer: [], step: 150)
-            .map { ScrollFixtures.image(lines: $0, axis: .vertical) }
-        let noise = ScrollFixtures.image(
+        let frames = try ScrollFixtures.frames(page: page, viewport: 500, header: [], footer: [], step: 150)
+            .map { try ScrollFixtures.image(lines: $0, axis: .vertical) }
+        let noise = try ScrollFixtures.image(
             lines: ScrollFixtures.page(length: 500, breadth: 300, seed: 99), axis: .vertical
         )
         let stitcher = Stitcher()
@@ -84,7 +84,7 @@ struct StitcherTests {
         let stitcher = Stitcher(maxLength: 1000)
         var outcomes: [Stitcher.AppendOutcome] = []
         for frame in frames {
-            outcomes.append(await stitcher.append(frame: ScrollFixtures.image(lines: frame, axis: .vertical)))
+            outcomes.append(try await stitcher.append(frame: ScrollFixtures.image(lines: frame, axis: .vertical)))
         }
         #expect(outcomes.contains(.maxLengthReached))
         #expect(outcomes.last == .maxLengthReached)
@@ -95,8 +95,8 @@ struct StitcherTests {
 
     @Test func previewAndReset() async throws {
         let page = ScrollFixtures.page(length: 900, breadth: 200, seed: 8)
-        let frames = ScrollFixtures.frames(page: page, viewport: 400, header: [], footer: [], step: 150)
-            .map { ScrollFixtures.image(lines: $0, axis: .vertical) }
+        let frames = try ScrollFixtures.frames(page: page, viewport: 400, header: [], footer: [], step: 150)
+            .map { try ScrollFixtures.image(lines: $0, axis: .vertical) }
         let stitcher = Stitcher()
         #expect(await stitcher.currentImage() == nil)
         await stitcher.append(frame: frames[0])
@@ -112,7 +112,7 @@ struct StitcherTests {
         -> (outcomes: [Stitcher.AppendOutcome], image: CGImage) {
         var outcomes: [Stitcher.AppendOutcome] = []
         for frame in frames {
-            outcomes.append(await stitcher.append(frame: ScrollFixtures.image(lines: frame, axis: .vertical)))
+            outcomes.append(try await stitcher.append(frame: ScrollFixtures.image(lines: frame, axis: .vertical)))
         }
         return (outcomes, try #require(await stitcher.finish()))
     }
@@ -171,13 +171,20 @@ struct StitcherTests {
         let empty = Array(repeating: blank, count: 400)
         let filling = Array(repeating: blank, count: 150) + Array(page[0..<100]) + Array(repeating: blank, count: 150)
         let stitcher = Stitcher(aligner: FrameAligner(usesVision: false))
-        let image = { (lines: [ScrollFixtures.Line]) in ScrollFixtures.image(lines: lines, axis: .vertical) }
-        #expect(await stitcher.append(frame: image(empty)) == .started)
-        #expect(await stitcher.append(frame: image(filling)) == .unrelated)
-        #expect(await stitcher.append(frame: image(Array(page[300..<700]))) == .gapDetected(lines: 2 + 400))
+        let image = { (lines: [ScrollFixtures.Line]) throws -> CGImage in
+            try ScrollFixtures.image(lines: lines, axis: .vertical)
+        }
+        let emptyFrame = try image(empty)
+        let fillingFrame = try image(filling)
+        let firstFrame = try image(Array(page[300..<700]))
+        let secondFrame = try image(Array(page[400..<800]))
+        let thirdFrame = try image(Array(page[500..<900]))
+        #expect(await stitcher.append(frame: emptyFrame) == .started)
+        #expect(await stitcher.append(frame: fillingFrame) == .unrelated)
+        #expect(await stitcher.append(frame: firstFrame) == .gapDetected(lines: 2 + 400))
         #expect(await stitcher.fixedEdges == .none)
-        #expect(await stitcher.append(frame: image(Array(page[400..<800]))) == .gapDetected(lines: 2 + 400 + 100))
-        #expect(await stitcher.append(frame: image(Array(page[500..<900]))) == .appended(lines: 100))
+        #expect(await stitcher.append(frame: secondFrame) == .gapDetected(lines: 2 + 400 + 100))
+        #expect(await stitcher.append(frame: thirdFrame) == .appended(lines: 100))
         #expect(await stitcher.fixedEdges == .none)
     }
 
@@ -209,8 +216,8 @@ struct StitcherTests {
         let page = ScrollFixtures.repetitiveList(rows: 80, length: 1500, breadth: 300, ruleEvery: 4)
         let frames = ScrollFixtures.frames(page: page, viewport: 300, header: [], footer: [], step: 100)
         let aligner = FrameAligner(usesVision: false)
-        let previous = ScrollFixtures.image(lines: frames[1], axis: .vertical)
-        let next = ScrollFixtures.image(lines: frames[2], axis: .vertical)
+        let previous = try ScrollFixtures.image(lines: frames[1], axis: .vertical)
+        let next = try ScrollFixtures.image(lines: frames[2], axis: .vertical)
         #expect(aligner.align(previous: previous, next: next, axis: .vertical) == .ambiguous)
         #expect(aligner.align(previous: previous, next: next, axis: .vertical,
                               prior: .init(expectedStep: 100)) == .offset(100))

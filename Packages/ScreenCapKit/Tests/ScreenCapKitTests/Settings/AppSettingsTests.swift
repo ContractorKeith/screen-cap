@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 @testable import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("AppSettings")
@@ -132,8 +133,8 @@ struct AppSettingsTests {
         #expect(reset.scrollingHorizontal == AppSettings.Defaults.scrollingHorizontal)
     }
 
-    @Test func readsScrollingOptionsStoredAsPlainDefaultsByEarlierBuilds() {
-        let suite = TemporaryDefaults()
+    @Test func readsScrollingOptionsStoredAsPlainDefaultsByEarlierBuilds() throws {
+        let suite = try TemporaryDefaults()
         defer { suite.remove() }
         suite.store.set(true, forKey: "scrolling.autoScroll")
         suite.store.set(300, forKey: "scrolling.scrollStep")
@@ -156,8 +157,8 @@ struct AppSettingsTests {
         #expect(reread.scrollingMaxLength == 5_000)
     }
 
-    @Test func nonPositiveScrollingNumbersFallBackToDefaults() {
-        let suite = TemporaryDefaults()
+    @Test func nonPositiveScrollingNumbersFallBackToDefaults() throws {
+        let suite = try TemporaryDefaults()
         defer { suite.remove() }
         suite.store.set(0, forKey: "scrolling.frameRate")
         suite.store.set(-5, forKey: "scrolling.scrollStep")
@@ -185,7 +186,7 @@ struct AppSettingsTests {
     }
 
     @Test func userDefaultsStoreRoundTrips() throws {
-        let temporary = TemporaryDefaults()
+        let temporary = try TemporaryDefaults()
         defer { temporary.remove() }
         let suite = temporary.name
         let written = AppSettings(store: UserDefaultsSettingsStore(suiteName: suite))

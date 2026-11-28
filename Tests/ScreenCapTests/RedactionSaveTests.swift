@@ -2,14 +2,15 @@ import CoreGraphics
 import Foundation
 @testable import ScreenCap
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("Editor redaction save")
 @MainActor
 struct RedactionSaveTests {
-    @Test func confirmationOnlyWhenRedactionsAndNotYetConfirmed() {
+    @Test func confirmationOnlyWhenRedactionsAndNotYetConfirmed() throws {
         let model = EditorDocumentModel(snapshot: EditorSnapshot(image: EditorModelTests.image(), scale: 1))
-        let suite = TemporaryDefaults()
+        let suite = try TemporaryDefaults()
         defer { suite.remove() }
         let defaults = suite.store
         model.add(.counter(number: 1, center: CGPoint(x: 10, y: 10), radius: 6))
@@ -35,7 +36,9 @@ extension EditorPrivacyTests {
         try model.saveProject(to: url)
 
         let saved = try ProjectFile.read(from: url)
-        #expect(Self.pixels(saved.baseImage, in: rect) != Self.pixels(base, in: rect))
+        let savedPixels = try Self.pixels(saved.baseImage, in: rect)
+        let basePixels = try Self.pixels(base, in: rect)
+        #expect(savedPixels != basePixels)
         let text = try await Self.recognized(saved.baseImage)
         #expect(!text.contains("secret") && !text.contains("payroll") && !text.contains("4829"))
 
@@ -45,13 +48,14 @@ extension EditorPrivacyTests {
         #expect(ProjectFile.containsRedactions(model.document))
     }
 
-    static func pixels(_ image: CGImage, in rect: CGRect) -> [UInt8] {
+    static func pixels(_ image: CGImage, in rect: CGRect) throws -> [UInt8] {
         let width = Int(rect.width), height = Int(rect.height)
+        let space = try FixtureImages.colorSpace()
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         bytes.withUnsafeMutableBytes { buffer in
             guard let context = CGContext(
                 data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpace(name: CGColorSpace.sRGB)!, // swiftlint:disable:this force_unwrapping
+                space: space,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) else { return }
             let flippedY = CGFloat(image.height) - rect.maxY

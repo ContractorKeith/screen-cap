@@ -33,14 +33,18 @@ let package = Package(
                 .linkedFramework("CoreImage")
             ]
         ),
+        .target(
+            name: "ScreenCapTestSupport",
+            path: "Tests/ScreenCapTestSupport"
+        ),
         .testTarget(
             name: "ScreenCapKitTests",
-            dependencies: ["ScreenCapKit"],
+            dependencies: ["ScreenCapKit", "ScreenCapTestSupport"],
             path: "Packages/ScreenCapKit/Tests/ScreenCapKitTests"
         ),
         .testTarget(
             name: "ScreenCapTests",
-            dependencies: ["ScreenCap", "ScreenCapKit"],
+            dependencies: ["ScreenCap", "ScreenCapKit", "ScreenCapTestSupport"],
             path: "Tests/ScreenCapTests"
         )
     ],

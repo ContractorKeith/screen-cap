@@ -1,11 +1,12 @@
 import Foundation
 import ScreenCapKit
+import ScreenCapTestSupport
 import Testing
 
 @Suite("Temporary defaults")
 struct TemporaryDefaultsTests {
     @Test func writesOutsidePreferencesAndCleansUp() throws {
-        let suite = TemporaryDefaults()
+        let suite = try TemporaryDefaults()
         let marker = suite.folder.lastPathComponent
         suite.store.set(true, forKey: "flag")
         let settings = UserDefaultsSettingsStore(suiteName: suite.name)
@@ -21,9 +22,14 @@ struct TemporaryDefaultsTests {
         #expect(!FileManager.default.fileExists(atPath: suite.folder.path))
         #expect(UserDefaults(suiteName: suite.name)?.object(forKey: "flag") == nil)
         _ = UserDefaults(suiteName: suite.name)?.synchronize()
-        Thread.sleep(forTimeInterval: 0.3)
+        Self.roundTripThroughPreferencesDaemon(domain: suite.name)
         #expect(try Self.preferencesPlists(containing: marker).isEmpty)
         try? FileManager.default.removeItem(at: suite.folder)
+    }
+
+    private static func roundTripThroughPreferencesDaemon(domain: String) {
+        _ = CFPreferencesCopyAppValue("flag" as CFString, domain as CFString)
+        _ = CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
     }
 
     private static func preferencesPlists(containing marker: String) throws -> [String] {

@@ -11,7 +11,7 @@ An ADR here records one non-obvious, still-true decision whose reason the code c
 - [0007 SwiftPM resource bundles ship in Contents/Resources and Bundle.module is redirected there](0007-resource-bundles-in-contents-resources.md) — codesign forbids the app root, so the bundles live in Resources and Bundle.module is redirected (#92).
 - [0008 CI builds the bundle before running tests and smoke-tests the launch](0008-ci-bundles-before-tests.md) — Bundle and security regression tests need the bundle first; a bad launch must exit 3.
 - [0009 The Makefile adapts to Command Line Tools-only toolchains](0009-makefile-clt-toolchain.md) — Plain `swift test` runs 0 tests on Command Line Tools only; use `make test`.
-- [0010 The Homebrew cask is kept here and copied to the tap](0010-homebrew-cask-copied-to-tap.md) — The tap, not this repo, serves the cask; sha256 is a placeholder until a release.
+- [0010 The Homebrew cask is kept here and copied to the tap](0010-homebrew-cask-copied-to-tap.md) — The tap, not this repo, serves the cask; release.yml fills version and sha256 into the asset it attaches.
 - [0011 SDK image and ScreenCaptureKit objects cross tasks through @unchecked Sendable wrappers](0011-unchecked-sendable-capture-types.md) — CGImage and ScreenCaptureKit objects are immutable snapshots, not annotated Sendable.
 - [0012 Captures exclude the app's own windows except the desktop-icon covers, and never keep a stream open](0012-own-windows-excluded-from-captures.md) — Overlays, badge and magnifier stay out of shots; desktop-icon covers stay in.
 - [0013 Desktop icons are hidden with cover windows, not Finder defaults](0013-desktop-icon-covers-not-finder-defaults.md) — Covers draw the wallpaper above Finder's icons, so a crash cannot leave icons hidden.
@@ -93,5 +93,6 @@ An ADR here records one non-obvious, still-true decision whose reason the code c
 - [0089 Slow end-to-end suites form a separate nightly and release tier](0089-slow-test-tier.md) — Slow suites are named ...SlowTests and run nightly and before release (#140).
 - [0090 Quick Access tests isolate their folders and panels](0090-quick-access-test-isolation.md) — Shared folders and unclosed panels make parallel Quick Access suites flaky.
 - [0091 The scrolling preview is a bounded downscale sampled from the canvas, not a copy of it](0091-scrolling-preview-bounded-downscale.md) — Preview cost depends on the panel size, not the capture length (#175).
+- [0092 Tests wait on completion signals and build fixtures with throwing helpers](0092-tests-await-signals-and-throw.md) — No sleeps or run-loop polling, no force unwraps in fixtures; shared helpers live in ScreenCapTestSupport.
 - [0095 Core Image blurs use the software renderer only when headless](0095-core-image-software-renderer-only-headless.md) — Software renderer only under `SCREENCAP_SOFTWARE_RENDERER=1` or `CI`; the app uses the GPU.
 - [0096 CaptureService reaches ScreenCaptureKit through a backend protocol](0096-screen-capture-backend-seam.md) — A stub backend lets display, area and window flows run headless (#179).

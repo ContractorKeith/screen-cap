@@ -48,6 +48,11 @@ jobs:
           shasum -a 256 "ScreenCap-$VERSION.dmg" > "ScreenCap-$VERSION.dmg.sha256"
           cat "ScreenCap-$VERSION.dmg.sha256"
 
+      - name: Fill cask
+        run: |
+          scripts/fill-cask.sh "$VERSION" "dist/ScreenCap-$VERSION.dmg.sha256" dist/screen-cap.rb
+          cat dist/screen-cap.rb
+
       - name: Release notes from tag message
         run: |
           git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
@@ -67,5 +72,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            "dist/ScreenCap-$VERSION.dmg" "dist/ScreenCap-$VERSION.dmg.sha256" \
+            "dist/ScreenCap-$VERSION.dmg" "dist/ScreenCap-$VERSION.dmg.sha256" dist/screen-cap.rb \
             --title "ScreenCap $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+
+      - name: Verify published cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf "$RUNNER_TEMP/published"
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/published" \
+            --pattern screen-cap.rb --pattern "ScreenCap-$VERSION.dmg.sha256"
+          read -r published _ < "$RUNNER_TEMP/published/ScreenCap-$VERSION.dmg.sha256"
+          grep -qxF "  sha256 \"$published\"" "$RUNNER_TEMP/published/screen-cap.rb"
+          grep -qxF "  version \"$VERSION\"" "$RUNNER_TEMP/published/screen-cap.rb"
